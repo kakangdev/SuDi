@@ -2680,9 +2680,14 @@
                     <td class="py-3 px-4 font-medium text-slate-800">${ins.indikator}</td>
                     <td class="py-3 px-4 text-center font-extrabold text-slate-700">${ins.bobot || 5}</td>
                     <td class="py-3 px-5 text-right">
-                      <button type="button" onclick="window.deleteInstrumen('${ins.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer">
-                        <i data-lucide="trash-2" class="w-4 h-4"></i>
-                      </button>
+                      <div class="inline-flex items-center gap-1.5">
+                        <button type="button" onclick="window.openInstrumenModal('${ins.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-emerald-700 transition cursor-pointer" title="Edit Indikator">
+                          <i data-lucide="pencil" class="w-4 h-4"></i>
+                        </button>
+                        <button type="button" onclick="window.confirmDeleteInstrumen('${ins.id}')" class="p-1.5 rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition cursor-pointer" title="Hapus Indikator">
+                          <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 `).join('')}
@@ -2696,6 +2701,109 @@
 
     window.refreshInstrumenView = function () {
       renderInstrumenDinamis(document.getElementById('main-content'));
+    };
+
+    window.openAddInstrumenModal = function () {
+      window.openInstrumenModal(null);
+    };
+
+    window.openInstrumenModal = function (instrumenId = null) {
+      const existing = instrumenId ? appState.instrumen.find(i => i.id === instrumenId) : null;
+      const bidangTarget = existing ? existing.bidang : window.instrumenBidangTab;
+
+      openModal(existing ? `Edit Indikator (${bidangTarget})` : `Tambah Indikator (${bidangTarget})`, `
+        <form id="ins-form" class="space-y-4 text-xs">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Bidang Supervisi *</label>
+            <select id="ins-bidang" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white font-semibold outline-none">
+              <option value="Administrasi" ${bidangTarget === 'Administrasi' ? 'selected' : ''}>Administrasi</option>
+              <option value="Pelaksanaan" ${bidangTarget === 'Pelaksanaan' ? 'selected' : ''}>Pelaksanaan</option>
+              <option value="Manajerial" ${bidangTarget === 'Manajerial' ? 'selected' : ''}>Manajerial</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Kelompok Aspek *</label>
+            <input type="text" id="ins-aspek" required value="${existing?.aspek || ''}" placeholder="Contoh: A. Dokumen Pembelajaran" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Uraian Indikator Penilaian *</label>
+            <textarea id="ins-teks" rows="3" required placeholder="Tuliskan indikator yang diamati..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none">${existing?.indikator || ''}</textarea>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Skor Maksimum *</label>
+            <input type="number" id="ins-bobot" min="1" max="100" required value="${existing?.bobot || 5}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="window.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Batal</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#059669] hover:bg-[#065F46] text-white font-bold cursor-pointer">${existing ? 'Simpan Perubahan' : 'Simpan Indikator'}</button>
+          </div>
+        </form>
+      `);
+
+      document.getElementById('ins-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+          id: existing ? existing.id : 'INS-' + Date.now(),
+          bidang: document.getElementById('ins-bidang').value,
+          aspek: document.getElementById('ins-aspek').value.trim(),
+          indikator: document.getElementById('ins-teks').value.trim(),
+          bobot: Number(document.getElementById('ins-bobot').value) || 5
+        };
+
+        window.instrumenBidangTab = payload.bidang;
+
+        if (IS_PREVIEW) {
+          if (existing) Object.assign(existing, payload);
+          else appState.instrumen.push(payload);
+          renderInstrumenDinamis(document.getElementById('main-content'));
+        } else {
+          await saveDocFirestore('instrumen', payload.id, payload);
+        }
+
+        await addAuditLog(
+          existing ? 'Edit Instrumen' : 'Tambah Instrumen',
+          `${existing ? 'Memperbarui' : 'Menambahkan'} indikator pada bidang ${payload.bidang}`
+        );
+        window.closeModal();
+        showToast(existing ? 'Indikator berhasil diperbarui.' : 'Indikator baru berhasil ditambahkan.', 'success');
+      });
+    };
+
+    window.confirmDeleteInstrumen = function (id) {
+      const target = appState.instrumen.find(i => i.id === id);
+      if (!target) return;
+      openModal('Konfirmasi Hapus Indikator', `
+        <div class="space-y-4 text-xs">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <div class="font-bold text-[#059669]">${target.bidang} &bull; ${target.aspek}</div>
+            <div class="font-semibold text-slate-800 leading-relaxed">${target.indikator}</div>
+          </div>
+          <p class="text-slate-600 leading-relaxed">Apakah Anda yakin ingin menghapus butir indikator penilaian ini?</p>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="window.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Batal</button>
+            <button type="button" id="btn-confirm-del-ins" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer">Ya, Hapus Indikator</button>
+          </div>
+        </div>
+      `, 'max-w-md');
+
+      document.getElementById('btn-confirm-del-ins').onclick = async () => {
+        await window.deleteInstrumen(id, target);
+        window.closeModal();
+      };
+    };
+
+    window.deleteInstrumen = async function (id, targetObj = null) {
+      const target = targetObj || appState.instrumen.find(i => i.id === id);
+      if (IS_PREVIEW) {
+        appState.instrumen = appState.instrumen.filter(i => i.id !== id);
+        renderInstrumenDinamis(document.getElementById('main-content'));
+      } else {
+        await deleteDocFirestore('instrumen', id);
+      }
+      if (target) {
+        await addAuditLog('Hapus Instrumen', `Menghapus indikator "${target.indikator}" (${target.bidang})`);
+      }
+      showToast('Indikator berhasil dihapus.', 'success');
     };
 
     window.openAddInstrumenModal = function () {
