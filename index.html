@@ -1999,12 +1999,19 @@
           namaSupervisor: supObj.nama
         };
 
+        const relatedHasil = existing ? appState.hasil.find(h => h.idAgenda === existing.id) : null;
+        const updatedRelatedHasil = relatedHasil ? { ...relatedHasil, tanggalPelaksanaan: payload.tanggal } : null;
+
         if (IS_PREVIEW) {
           if (existing) Object.assign(existing, payload);
           else appState.jadwal.push(payload);
+          if (relatedHasil && updatedRelatedHasil) Object.assign(relatedHasil, updatedRelatedHasil);
           refreshCurrentPage();
         } else {
           await saveDocFirestore('jadwal', payload.id, payload);
+          if (updatedRelatedHasil) {
+            await saveDocFirestore('hasil', updatedRelatedHasil.id, updatedRelatedHasil);
+          }
         }
 
         await addAuditLog(existing ? 'Edit Jadwal Supervisi' : 'Tambah Jadwal Supervisi', `${payload.namaGuru} (${payload.tanggal})`);
@@ -2655,24 +2662,23 @@
             <button type="button" onclick="window.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Batal</button>
             <button type="submit" class="px-5 py-2 rounded-xl bg-[#059669] text-white font-bold cursor-pointer">Simpan Refleksi</button>
           </div>
-          idSupervisor: supObj.id,
-          namaSupervisor: supObj.nama
+        </form>
+      `);
+
+      document.getElementById('refleksi-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const statusTL = !isGuru ? document.getElementById('ref-status').value : hsl.statusTL;
+        const updatedHasil = {
+          ...hsl,
+          refleksiGuru: document.getElementById('ref-guru').value.trim(),
+          tindakLanjutSupervisor: !isGuru ? document.getElementById('ref-sup').value.trim() : hsl.tindakLanjutSupervisor,
+          statusTL
         };
 
-        const relatedHasil = existing ? appState.hasil.find(h => h.idAgenda === existing.id) : null;
-        const updatedRelatedHasil = relatedHasil ? { ...relatedHasil, tanggalPelaksanaan: payload.tanggal } : null;
-
-        if (IS_PREVIEW) {
-          if (existing) Object.assign(existing, payload);
-          else appState.jadwal.push(payload);
-          if (relatedHasil && updatedRelatedHasil) Object.assign(relatedHasil, updatedRelatedHasil);
-          refreshCurrentPage();
-        } else {
-          await saveDocFirestore('jadwal', payload.id, payload);
-          if (updatedRelatedHasil) {
-            await saveDocFirestore('hasil', updatedRelatedHasil.id, updatedRelatedHasil);
-          }
-        }
+        const updatedAgenda = agd ? {
+          ...agd,
+          status: statusTL === 'Tuntas' ? 'Selesai' : agd.status
+        } : null;
 
         if (IS_PREVIEW) {
           Object.assign(hsl, updatedHasil);
@@ -2856,57 +2862,6 @@
         await addAuditLog('Hapus Instrumen', `Menghapus indikator "${target.indikator}" (${target.bidang})`);
       }
       showToast('Indikator berhasil dihapus.', 'success');
-    };
-
-    window.openAddInstrumenModal = function () {
-      openModal(`Tambah Indikator (${window.instrumenBidangTab})`, `
-        <form id="ins-form" class="space-y-4 text-xs">
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Kelompok Aspek *</label>
-            <input type="text" id="ins-aspek" required placeholder="Contoh: A. Dokumen Pembelajaran" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 outline-none" />
-          </div>
-          <div>
-            <label class="block font-bold text-slate-700 mb-1">Uraian Indikator Penilaian *</label>
-            <textarea id="ins-teks" rows="3" required placeholder="Tuliskan indikator yang diamati..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 outline-none"></textarea>
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" onclick="window.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Batal</button>
-            <button type="submit" class="px-5 py-2 rounded-xl bg-[#059669] text-white font-bold cursor-pointer">Simpan Indikator</button>
-          </div>
-        </form>
-      `);
-
-      document.getElementById('ins-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const payload = {
-          id: 'INS-' + Date.now(),
-          bidang: window.instrumenBidangTab,
-          aspek: document.getElementById('ins-aspek').value.trim(),
-          indikator: document.getElementById('ins-teks').value.trim(),
-          bobot: 5
-        };
-
-        if (IS_PREVIEW) {
-          appState.instrumen.push(payload);
-          renderInstrumenDinamis(document.getElementById('main-content'));
-        } else {
-          await saveDocFirestore('instrumen', payload.id, payload);
-        }
-
-        await addAuditLog('Tambah Instrumen', `Menambahkan indikator pada bidang ${window.instrumenBidangTab}`);
-        window.closeModal();
-        showToast('Indikator baru berhasil ditambahkan.', 'success');
-      });
-    };
-
-    window.deleteInstrumen = async function (id) {
-      if (IS_PREVIEW) {
-        appState.instrumen = appState.instrumen.filter(i => i.id !== id);
-        renderInstrumenDinamis(document.getElementById('main-content'));
-      } else {
-        await deleteDocFirestore('instrumen', id);
-      }
-      showToast('Indikator berhasil dihapus.', 'info');
     };
 
     // =========================================================================
