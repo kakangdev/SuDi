@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>SuDi Madrasah - Supervisi Digital</title>
 
-  <!-- PWA Web App Manifest & Apple Touch Icon via Data URI -->
+  <!-- PWA Web App Manifest via Data URI -->
   <link id="pwa-manifest" rel="manifest" href="" />
   <link id="pwa-icon" rel="apple-touch-icon" href="" />
 
@@ -46,23 +46,27 @@
   <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
 
   <style>
-    /* Full-Page Wrapper untuk menutupi elemen bawaan Blogger / CMS tanpa edit XML */
-    #sudi-app-root {
-      position: fixed;
-      inset: 0;
-      width: 100vw;
-      height: 100vh;
-      overflow-y: auto;
-      overflow-x: hidden;
-      background-color: #F4F7F6;
-      color: #0F172A;
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      z-index: 9990;
-    }
-
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #F4F7F6;
+      color: #0F172A;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Full Page Wrapper agar menutupi elemen template bawaan Blogger/CMS */
+    #sudi-root-wrapper {
+      position: fixed;
+      inset: 0;
+      z-index: 9990;
+      background-color: #F4F7F6;
+      overflow-y: auto;
+      overflow-x: hidden;
     }
 
     /* Custom Scrollbar */
@@ -90,20 +94,20 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
+    /* Bar Chart Transition */
     .bar-fill {
       transition: height 0.7s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     /* Print Styles untuk Modul Laporan & Cetak PDF */
     @media print {
-      #sudi-app-root {
-        position: static !important;
-        height: auto !important;
-        overflow: visible !important;
-        background: #FFFFFF !important;
-      }
       body * {
         visibility: hidden;
+      }
+      #sudi-root-wrapper {
+        position: static !important;
+        overflow: visible !important;
+        background: #FFFFFF !important;
       }
       #print-area, #print-area * {
         visibility: visible;
@@ -127,7 +131,7 @@
 </head>
 <body class="antialiased selection:bg-emerald-100 selection:text-emerald-900">
 
-  <div id="sudi-app-root">
+  <div id="sudi-root-wrapper">
     <!-- ===================================================================== -->
     <!-- TOAST NOTIFICATION CONTAINER                                          -->
     <!-- ===================================================================== -->
@@ -136,7 +140,7 @@
     <!-- ===================================================================== -->
     <!-- LOADING OVERLAY                                                       -->
     <!-- ===================================================================== -->
-    <div id="global-loader" class="fixed inset-0 z-[10040] bg-slate-900/40 backdrop-blur-sm hidden items-center justify-center">
+    <div id="global-loader" class="fixed inset-0 z-[10040] bg-slate-900/40 backdrop-blur-xs hidden items-center justify-center">
       <div class="bg-white/95 backdrop-blur-md rounded-2xl p-6 shadow-xl border border-white/60 flex flex-col items-center gap-3 max-w-xs w-full mx-4">
         <div class="w-10 h-10 border-4 border-emerald-200 border-t-emerald-600 rounded-full animate-spin"></div>
         <p id="loader-text" class="text-sm font-semibold text-slate-700 text-center">Menghubungkan ke Firebase...</p>
@@ -144,7 +148,7 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- VIEW 1: LOGIN SCREEN (HYBRID: ADMIN FIREBASE AUTH & GTK FIRESTORE)    -->
+    <!-- VIEW 1: LOGIN SCREEN (HYBRID AUTHENTICATION)                          -->
     <!-- ===================================================================== -->
     <div id="login-view" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-[#F4F7F6] via-emerald-50/40 to-slate-100">
       <div class="w-full max-w-md bg-white/95 backdrop-blur-md rounded-3xl shadow-[0_10px_40px_rgba(6,95,70,0.08)] border border-slate-200/80 overflow-hidden fade-in">
@@ -172,7 +176,7 @@
         <div class="p-7">
           <div class="mb-5">
             <h2 class="text-lg font-bold text-slate-900">Masuk ke Sistem</h2>
-            <p class="text-xs text-slate-500 mt-1">Admin masuk menggunakan Email Firebase Auth. Supervisor &amp; Guru masuk menggunakan Username/NIP.</p>
+            <p class="text-xs text-slate-500 mt-1">Gunakan Email Admin (Firebase Auth) atau Username/NIP GTK.</p>
           </div>
 
           <form id="login-form" class="space-y-4">
@@ -201,20 +205,20 @@
             </button>
           </form>
 
-          <!-- Akun Demo Quick Fill (HANYA RENDER SAAT IS_PREVIEW === true) -->
-          <div id="demo-accounts-box" class="hidden mt-6 pt-5 border-t border-slate-100">
+          <!-- Akun Demo Quick Fill (HANYA TAMPIL SAAT IS_PREVIEW === true) -->
+          <div id="login-demo-panel" class="hidden mt-6 pt-5 border-t border-slate-100">
             <div class="flex items-center justify-between mb-2.5">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Akun Demo (Mode Preview)</span>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Isi Akun Demo Preview</span>
               <span class="text-[11px] text-emerald-700 font-semibold">Pass: edudigital</span>
             </div>
             <div class="grid grid-cols-3 gap-2">
               <button type="button" onclick="window.fillDemoAccount('admin')" class="p-2.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/60 text-left transition group cursor-pointer">
                 <div class="text-[10px] font-bold text-amber-600 uppercase">Superadmin</div>
-                <div class="text-xs font-bold text-slate-800 group-hover:text-emerald-800 truncate">Admin Auth</div>
+                <div class="text-xs font-bold text-slate-800 group-hover:text-emerald-800 truncate">Admin SuDi</div>
               </button>
               <button type="button" onclick="window.fillDemoAccount('supervisor')" class="p-2.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/60 text-left transition group cursor-pointer">
                 <div class="text-[10px] font-bold text-emerald-600 uppercase">Supervisor</div>
-                <div class="text-xs font-bold text-slate-800 group-hover:text-emerald-800 truncate">Siti Aminah</div>
+                <div class="text-xs font-bold text-slate-800 group-hover:text-emerald-800 truncate">Tim Penilai</div>
               </button>
               <button type="button" onclick="window.fillDemoAccount('peserta')" class="p-2.5 rounded-xl border border-slate-200 hover:border-emerald-500 hover:bg-emerald-50/60 text-left transition group cursor-pointer">
                 <div class="text-[10px] font-bold text-blue-600 uppercase">Guru / GTK</div>
@@ -274,7 +278,7 @@
           <div class="px-4 mb-4">
             <div class="p-3.5 rounded-2xl bg-[#ECFDF5] border border-emerald-200/70">
               <div class="flex items-center justify-between gap-1.5">
-                <span id="sidebar-school-name" class="text-xs font-extrabold text-slate-800 truncate">Madrasah Aliyah / Tsanawiyah</span>
+                <span id="sidebar-school-name" class="text-xs font-extrabold text-slate-800 truncate">MTsN 6 Ciamis</span>
                 <span id="sidebar-preview-badge" class="hidden shrink-0 text-[9px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-amber-300/80 text-amber-950 tracking-wide">PREVIEW</span>
               </div>
               <div id="sidebar-school-year" class="text-[11px] font-semibold text-[#059669] mt-1">TP 2026/2027 • Ganjil</div>
@@ -294,7 +298,7 @@
 
           <button onclick="window.navigateTo('pengaturan')" data-nav="pengaturan" class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">
             <i data-lucide="settings" class="w-4 h-4 shrink-0"></i>
-            <span class="truncate">Pengaturan &amp; Audit Log</span>
+            <span class="truncate">Pengaturan & Audit Log</span>
           </button>
 
           <button onclick="window.handleLogout()" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-[13px] font-semibold text-rose-600 hover:bg-rose-50 transition cursor-pointer">
@@ -335,12 +339,11 @@
         <div class="px-5 sm:px-8 pt-6 pb-4 flex items-start justify-between gap-4 no-print">
           <div>
             <h1 id="page-title" class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Dashboard Utama</h1>
-            <p id="page-subtitle" class="text-xs sm:text-[13px] text-slate-500 mt-1">Ringkasan keterlaksanaan supervisi akademik &amp; manajerial madrasah.</p>
+            <p id="page-subtitle" class="text-xs sm:text-[13px] text-slate-500 mt-1">Ringkasan keterlaksanaan supervisi akademik & manajerial madrasah.</p>
           </div>
 
-          <!-- Bell Notification Button (Desktop) -->
           <div class="relative hidden md:block">
-            <button onclick="window.toggleNotifications()" class="w-10 h-10 rounded-xl bg-white/90 backdrop-blur-sm border border-slate-200/90 shadow-xs hover:bg-slate-50 flex items-center justify-center text-slate-600 transition cursor-pointer">
+            <button onclick="window.toggleNotifications()" class="w-10 h-10 rounded-xl bg-white border border-slate-200/90 shadow-xs hover:bg-slate-50 flex items-center justify-center text-slate-600 transition cursor-pointer">
               <i data-lucide="bell" class="w-4 h-4"></i>
               <span id="desktop-notif-dot" class="absolute top-2 right-2.5 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white"></span>
             </button>
@@ -351,21 +354,17 @@
         <div id="notif-dropdown" class="hidden fixed top-16 right-4 sm:right-8 z-50 w-80 sm:w-96 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200 overflow-hidden fade-in no-print">
           <div class="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
             <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wider">Notifikasi Sistem</span>
-            <button onclick="window.toggleNotifications()" class="text-xs text-slate-400 hover:text-slate-600">Tutup</button>
+            <button onclick="window.toggleNotifications()" class="text-xs text-slate-400 hover:text-slate-600 cursor-pointer">Tutup</button>
           </div>
           <div id="notif-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100"></div>
         </div>
 
-        <!-- ================================================================= -->
-        <!-- DYNAMIC VIEW CONTAINER                                            -->
-        <!-- ================================================================= -->
+        <!-- DYNAMIC VIEW CONTAINER -->
         <main id="main-content" class="px-5 sm:px-8 flex-1 space-y-6"></main>
       </div>
 
-      <!-- =================================================================== -->
-      <!-- MOBILE BOTTOM NAVIGATION BAR (4 CORE MENUS)                         -->
-      <!-- =================================================================== -->
-      <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-2 py-1.5 flex items-center justify-around shadow-[0_-4px_15px_rgba(0,0,0,0.04)] no-print">
+      <!-- MOBILE BOTTOM NAVIGATION BAR -->
+      <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 px-2 py-1.5 flex items-center justify-around shadow-[0_-4px_15px_rgba(0,0,0,0.03)] no-print">
         <button onclick="window.navigateTo('dashboard')" data-bnav="dashboard" class="bnav-item flex flex-col items-center justify-center py-1 px-3 rounded-xl text-[#059669]">
           <i data-lucide="layout-grid" class="w-5 h-5"></i>
           <span class="text-[10px] font-bold mt-0.5">Dashboard</span>
@@ -388,11 +387,11 @@
     <!-- ===================================================================== -->
     <!-- UNIVERSAL MODAL CONTAINER                                             -->
     <!-- ===================================================================== -->
-    <div id="modal-overlay" class="fixed inset-0 z-[10030] bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto no-print">
-      <div id="modal-box" class="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden fade-in my-auto">
+    <div id="modal-overlay" class="fixed inset-0 z-[10020] bg-slate-900/50 backdrop-blur-xs hidden items-center justify-center p-4 overflow-y-auto no-print">
+      <div id="modal-box" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden fade-in my-auto">
         <div class="px-6 py-4 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between">
           <h3 id="modal-title" class="text-base font-extrabold text-slate-900">Judul Modal</h3>
-          <button onclick="window.closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 transition">
+          <button onclick="window.closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 transition cursor-pointer">
             <i data-lucide="x" class="w-4 h-4"></i>
           </button>
         </div>
@@ -402,13 +401,13 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- JAVASCRIPT MODULE: FIREBASE SDK + DUAL-MODE + FULL APP LOGIC          -->
+  <!-- FIREBASE & APPLICATION MODULE SCRIPT                                  -->
   <!-- ===================================================================== -->
   <script type="module">
     // =========================================================================
     // 1. SAKLAR DEPLOYMENT & KONFIGURASI FIREBASE
     // =========================================================================
-    const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY / PUBLISH agar terhubung murni ke Firebase tanpa data dummy
+   const IS_PREVIEW = false; // Ubah menjadi false SAAT DEPLOY / PUBLISH agar terhubung murni ke Firebase tanpa data dummy
 
     // PASTE FIREBASE CONFIG ANDA DI SINI
     const firebaseConfig = {
@@ -418,47 +417,28 @@
       storageBucket: "supervisi-digital-bb2cd.firebasestorage.app",
       messagingSenderId: "684298773269",
       appId: "1:684298773269:web:95e36b7965f53aa9f93f1c"
-
     };
 
-    // Import Firebase Modular SDK (v10.12.2)
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
-      getAuth,
-      signInWithEmailAndPassword,
-      signOut,
-      onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import {
-      getFirestore,
-      collection,
-      doc,
-      getDocs,
-      getDoc,
-      setDoc,
-      deleteDoc,
-      query,
-      where,
-      onSnapshot
+      getFirestore, collection, doc, getDoc, getDocs, setDoc, deleteDoc,
+      onSnapshot, query, where, orderBy, limit
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     let fbApp = null;
     let fbAuth = null;
     let fbDb = null;
-    let firestoreUnsubscribers = [];
+    let unsubscribers = [];
 
     if (!IS_PREVIEW) {
-      try {
-        fbApp = initializeApp(firebaseConfig);
-        fbAuth = getAuth(fbApp);
-        fbDb = getFirestore(fbApp);
-      } catch (err) {
-        console.error("Inisialisasi Firebase gagal:", err);
-      }
+      fbApp = initializeApp(firebaseConfig);
+      fbAuth = getAuth(fbApp);
+      fbDb = getFirestore(fbApp);
     }
 
     // =========================================================================
-    // 2. PWA MANIFEST, SERVICE WORKER (BLOB) & INSTALL PROMPT
+    // 2. PWA MANIFEST, SERVICE WORKER & INSTALL PROMPT
     // =========================================================================
     let deferredInstallPrompt = null;
 
@@ -472,7 +452,7 @@
       const manifestObj = {
         name: 'SuDi Madrasah - Supervisi Digital',
         short_name: 'SuDi Madrasah',
-        description: 'Aplikasi Supervisi Akademik & Manajerial Madrasah Terpadu',
+        description: 'Aplikasi Supervisi Akademik & Manajerial Madrasah Berbasis Firebase',
         start_url: './',
         display: 'standalone',
         background_color: '#F4F7F6',
@@ -489,9 +469,8 @@
 
       if ('serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
         const swCode = `
-          const CACHE_NAME = 'sudi-madrasah-firebase-v1';
-          self.addEventListener('install', (e) => { self.skipWaiting(); });
-          self.addEventListener('activate', (e) => { e.waitUntil(clients.claim()); });
+          self.addEventListener('install', () => self.skipWaiting());
+          self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
           self.addEventListener('fetch', (e) => {
             if (e.request.method !== 'GET') return;
             e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
@@ -510,11 +489,14 @@
         if (loginPwa) loginPwa.classList.remove('hidden');
       });
 
-      // STRICT PREVIEW UI VISIBILITY
+      // Tampilkan elemen Preview HANYA jika IS_PREVIEW === true
       if (IS_PREVIEW) {
-        document.getElementById('login-preview-badge')?.classList.remove('hidden');
-        document.getElementById('sidebar-preview-badge')?.classList.remove('hidden');
-        document.getElementById('demo-accounts-box')?.classList.remove('hidden');
+        const b1 = document.getElementById('login-preview-badge');
+        const b2 = document.getElementById('sidebar-preview-badge');
+        const demoPanel = document.getElementById('login-demo-panel');
+        if (b1) b1.classList.remove('hidden');
+        if (b2) b2.classList.remove('hidden');
+        if (demoPanel) demoPanel.classList.remove('hidden');
       }
     }
 
@@ -531,7 +513,7 @@
         openModal('Panduan Instalasi PWA', `
           <div class="space-y-4 text-sm text-slate-600">
             <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs leading-relaxed">
-              Aplikasi ini telah mendukung mode <b>Progressive Web App (PWA)</b> sehingga dapat dipasang di layar utama HP maupun Desktop.
+              Aplikasi ini mendukung <b>Progressive Web App (PWA)</b> sehingga dapat dipasang di layar utama HP maupun Desktop.
             </div>
             <div class="space-y-2.5 text-xs">
               <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
@@ -553,7 +535,7 @@
     };
 
     // =========================================================================
-    // 3. STATE & PEMISAHAN DATA STRICT (PREVIEW VS PRODUKSI)
+    // 3. STATE APLIKASI & PEMISAHAN DATA PREVIEW VS PRODUKSI
     // =========================================================================
     let currentUser = null;
     let activePage = 'dashboard';
@@ -561,17 +543,84 @@
     let calendarYear = new Date().getFullYear();
     let selectedCalendarDate = new Date().toISOString().split('T')[0];
 
-    // State Default Bersih (Zero Dummy Data untuk Produksi)
-    const appState = {
+    const DEFAULT_CONFIG = {
+      namaMadrasah: 'Madrasah Aliyah / Tsanawiyah',
+      alamatMadrasah: 'Alamat Lengkap Madrasah',
+      tahunPelajaran: '2026/2027',
+      semester: 'Ganjil',
+      namaKepsek: 'Kepala Madrasah',
+      nipKepsek: '-',
+      logoMadrasah: ''
+    };
+
+    // Saat IS_PREVIEW = false, state dimulai 100% kosong tanpa data dummy apa pun
+    const appState = IS_PREVIEW ? {
       config: {
-        namaMadrasah: 'Madrasah Digital',
-        alamatMadrasah: '',
+        namaMadrasah: 'MTsN 6 Ciamis',
+        alamatMadrasah: 'Jl. Raya Ciamis - Banjar Km. 12, Kab. Ciamis, Jawa Barat',
         tahunPelajaran: '2026/2027',
         semester: 'Ganjil',
-        namaKepsek: '',
-        nipKepsek: '',
+        namaKepsek: 'Drs. H. Ahmad Fauzi, M.Pd.I',
+        nipKepsek: '196805121994031004',
         logoMadrasah: ''
       },
+      users: [
+        { id: 'USR-SUP', username: 'supervisor', password: 'edudigital', nama: 'Hj. Siti Aminah, M.Pd.', nip: '197508192000032002', jabatan: 'Wakamad Kurikulum / Supervisor', role: 'SUPERVISOR', status: 'Aktif' },
+        { id: 'USR-GRU', username: 'peserta', password: 'edudigital', nama: 'Asep Amin, S.Ag. MSI', nip: '196806041990031003', jabatan: 'Guru Al-Quran Hadits', role: 'GURU', status: 'Aktif' }
+      ],
+      jadwal: [
+        {
+          id: 'AGD-01',
+          tanggal: new Date().toISOString().split('T')[0],
+          waktu: '08:00 - 09:20',
+          bidang: 'Administrasi',
+          idGuru: 'USR-GRU',
+          namaGuru: 'Asep Amin, S.Ag. MSI',
+          mapel: 'Al-Quran Hadits • Kelas IX A',
+          idSupervisor: 'USR-SUP',
+          namaSupervisor: 'Hj. Siti Aminah, M.Pd.',
+          status: 'Perlu Tindak Lanjut'
+        }
+      ],
+      berkas: [
+        {
+          id: 'BRK-01',
+          idGuru: 'USR-GRU',
+          namaGuru: 'Asep Amin, S.Ag. MSI',
+          tahunPelajaran: '2026/2027',
+          jenisDokumen: 'Perangkat Pembelajaran Lengkap (CP, TP, ATP, Modul Ajar)',
+          linkDrive: 'https://drive.google.com',
+          statusValidasi: 'Terverifikasi',
+          catatanReviewer: 'Dokumen lengkap dan siap dinilai.',
+          updatedAt: new Date().toISOString().split('T')[0]
+        }
+      ],
+      instrumen: [
+        { id: 'INS-01', bidang: 'Administrasi', aspek: 'A. Dokumen Pembelajaran', indikator: 'Memiliki Capaian Pembelajaran (CP), TP, dan ATP', bobot: 5 },
+        { id: 'INS-02', bidang: 'Administrasi', aspek: 'B. Dokumen Penilaian', indikator: 'Memiliki dokumen kisi-kisi, bank soal, dan analisis asesmen', bobot: 5 },
+        { id: 'INS-03', bidang: 'Pelaksanaan', aspek: 'A. Kegiatan Inti', indikator: 'Penerapan model pembelajaran aktif, kolaboratif, dan berdiferensiasi', bobot: 5 },
+        { id: 'INS-04', bidang: 'Manajerial', aspek: 'A. Tata Kelola Layanan', indikator: 'Ketersediaan SOP layanan administrasi dan pengarsipan digital', bobot: 5 }
+      ],
+      hasil: [
+        {
+          id: 'HSL-01',
+          idAgenda: 'AGD-01',
+          tanggalPelaksanaan: new Date().toISOString().split('T')[0],
+          detailSkor: { 'INS-01': 4, 'INS-02': 4 },
+          nilaiAkhir: 80.0,
+          predikat: 'C (Cukup)',
+          catatanTemuan: 'Perangkat utama lengkap, rubrik penilaian sikap perlu diperkaya.',
+          rekomendasi: 'Lengkapi jurnal asesmen sikap dan unggah revisi ke Drive.',
+          refleksiGuru: 'Siap melengkapi rubrik asesmen sikap pada pekan ini.',
+          tindakLanjutSupervisor: 'Dalam pemantauan.',
+          statusTL: 'Dalam Proses'
+        }
+      ],
+      auditLog: [
+        { id: 'LOG-01', timestamp: 'Mode Preview', user: 'Sistem', role: 'SYSTEM', aktivitas: 'Inisialisasi Preview', detail: 'Menjalankan SuDi Madrasah dalam mode uji coba memori.' }
+      ]
+    } : {
+      config: { ...DEFAULT_CONFIG },
       users: [],
       jadwal: [],
       berkas: [],
@@ -580,170 +629,8 @@
       auditLog: []
     };
 
-    // HANYA memuat maksimal 2 data sampel krusial saat IS_PREVIEW === true
-    if (IS_PREVIEW) {
-      calendarMonth = 7;
-      calendarYear = 2026;
-      selectedCalendarDate = '2026-08-10';
-
-      appState.config = {
-        namaMadrasah: 'MTsN 6 Ciamis',
-        alamatMadrasah: 'Jl. Raya Ciamis - Banjar Km. 12, Kab. Ciamis, Jawa Barat',
-        tahunPelajaran: '2026/2027',
-        semester: 'Ganjil',
-        namaKepsek: 'Drs. H. Ahmad Fauzi, M.Pd.I',
-        nipKepsek: '196805121994031004',
-        logoMadrasah: ''
-      };
-
-      appState.users = [
-        { id: 'USR-02', username: 'supervisor', password: 'edudigital', nama: 'Hj. Siti Aminah, M.Pd.', nip: '197508192000032002', jabatan: 'Wakamad Kurikulum / Supervisor', role: 'SUPERVISOR', status: 'Aktif' },
-        { id: 'USR-03', username: 'peserta', password: 'edudigital', nama: 'Asep Amin, S.Ag. MSI', nip: '196806041990031003', jabatan: 'Guru Al-Quran Hadits', role: 'GURU', status: 'Aktif' }
-      ];
-
-      appState.jadwal = [
-        {
-          id: 'AGD-01',
-          tanggal: '2026-08-10',
-          waktu: '08:00 - 09:20',
-          bidang: 'Administrasi',
-          idGuru: 'USR-03',
-          namaGuru: 'Asep Amin, S.Ag. MSI',
-          mapel: 'Al-Quran Hadits • Kelas VIII A',
-          idSupervisor: 'USR-02',
-          namaSupervisor: 'Hj. Siti Aminah, M.Pd.',
-          status: 'Perlu Tindak Lanjut'
-        },
-        {
-          id: 'AGD-02',
-          tanggal: '2026-08-14',
-          waktu: '09:40 - 11:00',
-          bidang: 'Pelaksanaan',
-          idGuru: 'USR-03',
-          namaGuru: 'Asep Amin, S.Ag. MSI',
-          mapel: 'Al-Quran Hadits • Kelas IX B',
-          idSupervisor: 'USR-02',
-          namaSupervisor: 'Hj. Siti Aminah, M.Pd.',
-          status: 'Terjadwal'
-        }
-      ];
-
-      appState.berkas = [
-        {
-          id: 'BRK-01',
-          idGuru: 'USR-03',
-          namaGuru: 'Asep Amin, S.Ag. MSI',
-          tahunPelajaran: '2026/2027',
-          jenisDokumen: 'Perangkat Pembelajaran Lengkap (CP, TP, ATP, Modul Ajar)',
-          linkDrive: 'https://drive.google.com/',
-          statusValidasi: 'Terverifikasi',
-          catatanReviewer: 'Dokumen perangkat pembelajaran lengkap.',
-          updatedAt: '2026-08-08'
-        }
-      ];
-
-      appState.instrumen = [
-        { id: 'INS-01', bidang: 'Administrasi', aspek: 'A. Dokumen Pembelajaran', indikator: 'Memiliki Capaian Pembelajaran (CP), TP, dan ATP', bobot: 5 },
-        { id: 'INS-02', bidang: 'Administrasi', aspek: 'B. Dokumen Penilaian', indikator: 'Memiliki kisi-kisi, bank soal, dan analisis asesmen', bobot: 5 },
-        { id: 'INS-03', bidang: 'Pelaksanaan', aspek: 'A. Kegiatan Pembelajaran', indikator: 'Penerapan pembelajaran aktif, kolaboratif, dan berdiferensiasi', bobot: 5 },
-        { id: 'INS-04', bidang: 'Manajerial', aspek: 'A. Tata Kelola Layanan', indikator: 'Ketersediaan SOP layanan administrasi dan arsip digital', bobot: 5 }
-      ];
-
-      appState.hasil = [
-        {
-          id: 'HSL-01',
-          idAgenda: 'AGD-01',
-          tanggalPelaksanaan: '2026-08-10',
-          detailSkor: { 'INS-01': 4, 'INS-02': 4 },
-          nilaiAkhir: 80.0,
-          predikat: 'C (Cukup)',
-          catatanTemuan: 'Perangkat utama sudah lengkap, rubrik penilaian sikap perlu diperkaya.',
-          rekomendasi: 'Lengkapi jurnal penilaian sikap dan unggah revisi ke Repository Drive.',
-          refleksiGuru: 'Terima kasih atas masukannya, segera saya lengkapi.',
-          tindakLanjutSupervisor: 'Menunggu unggahan revisi.',
-          statusTL: 'Dalam Proses'
-        }
-      ];
-
-      appState.auditLog = [
-        { id: 'LOG-01', timestamp: '2026-08-10 10:15', user: 'Hj. Siti Aminah, M.Pd.', role: 'SUPERVISOR', aktivitas: 'Input Nilai Supervisi', detail: 'Menilai Administrasi untuk Asep Amin, S.Ag. MSI (80.0)' }
-      ];
-    }
-
     // =========================================================================
-    // 4. FIRESTORE REAL-TIME LISTENERS & CRUD SYNC ENGINE
-    // =========================================================================
-    function startFirestoreListeners() {
-      if (IS_PREVIEW || !fbDb) return;
-      stopFirestoreListeners();
-
-      // 1. Config Document (config/main)
-      const unsubConfig = onSnapshot(doc(fbDb, 'config', 'main'), (snap) => {
-        if (snap.exists()) {
-          Object.assign(appState.config, snap.data());
-          updateSchoolBranding();
-          if (activePage === 'pengaturan' || activePage === 'laporan') refreshCurrentPage();
-        }
-      });
-
-      // 2. Koleksi Dinamis
-      const collectionsMap = [
-        { name: 'users', target: 'users' },
-        { name: 'jadwal', target: 'jadwal' },
-        { name: 'berkas', target: 'berkas' },
-        { name: 'instrumen', target: 'instrumen' },
-        { name: 'hasil', target: 'hasil' },
-        { name: 'auditLog', target: 'auditLog' }
-      ];
-
-      collectionsMap.forEach(({ name, target }) => {
-        const unsub = onSnapshot(collection(fbDb, name), (snapshot) => {
-          const items = [];
-          snapshot.forEach((docSnap) => {
-            items.push({ id: docSnap.id, ...docSnap.data() });
-          });
-          if (target === 'auditLog') {
-            items.sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')));
-          }
-          appState[target] = items;
-          renderNotifications();
-          refreshCurrentPage();
-        }, (error) => {
-          console.error(`Firestore listener error (${name}):`, error);
-        });
-        firestoreUnsubscribers.push(unsub);
-      });
-
-      firestoreUnsubscribers.push(unsubConfig);
-    }
-
-    function stopFirestoreListeners() {
-      firestoreUnsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
-      firestoreUnsubscribers = [];
-    }
-
-    async function saveDocFirestore(collectionName, docId, dataObj) {
-      if (IS_PREVIEW || !fbDb) return;
-      try {
-        await setDoc(doc(fbDb, collectionName, String(docId)), dataObj, { merge: true });
-      } catch (err) {
-        showToast(`Gagal menyimpan ke Firestore (${collectionName}): ${err.message}`, 'error');
-        throw err;
-      }
-    }
-
-    async function deleteDocFirestore(collectionName, docId) {
-      if (IS_PREVIEW || !fbDb) return;
-      try {
-        await deleteDoc(doc(fbDb, collectionName, String(docId)));
-      } catch (err) {
-        showToast(`Gagal menghapus dari Firestore (${collectionName}): ${err.message}`, 'error');
-        throw err;
-      }
-    }
-
-    // =========================================================================
-    // 5. HELPER UTILITIES (TOAST, MODAL, PREDIKAT, AUDIT LOG)
+    // 4. HELPER UTILITIES & REAL-TIME FIRESTORE SYNC
     // =========================================================================
     function showToast(message, type = 'info') {
       const container = document.getElementById('toast-container');
@@ -766,7 +653,7 @@
         <span class="flex-1 leading-snug">${message}</span>
       `;
       container.appendChild(toast);
-      lucide.createIcons();
+      if (window.lucide) window.lucide.createIcons();
       setTimeout(() => {
         toast.style.opacity = '0';
         toast.style.transform = 'translateY(-6px)';
@@ -775,24 +662,7 @@
       }, 3400);
     }
 
-    function openModal(title, bodyHtml, maxWidthClass = 'max-w-lg') {
-      const overlay = document.getElementById('modal-overlay');
-      const box = document.getElementById('modal-box');
-      document.getElementById('modal-title').textContent = title;
-      document.getElementById('modal-body').innerHTML = bodyHtml;
-      box.className = `bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-slate-200 w-full ${maxWidthClass} overflow-hidden fade-in my-auto`;
-      overlay.classList.remove('hidden');
-      overlay.classList.add('flex');
-      lucide.createIcons();
-    }
-
-    window.closeModal = function () {
-      const overlay = document.getElementById('modal-overlay');
-      overlay.classList.add('hidden');
-      overlay.classList.remove('flex');
-    };
-
-    function setLoader(visible, text = 'Memuat data...') {
+    function setLoader(visible, text = 'Memproses data...') {
       const loader = document.getElementById('global-loader');
       const label = document.getElementById('loader-text');
       if (label) label.textContent = text;
@@ -804,6 +674,23 @@
         loader.classList.remove('flex');
       }
     }
+
+    function openModal(title, bodyHtml, maxWidthClass = 'max-w-lg') {
+      const overlay = document.getElementById('modal-overlay');
+      const box = document.getElementById('modal-box');
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      box.className = `bg-white rounded-2xl shadow-2xl border border-slate-200 w-full ${maxWidthClass} overflow-hidden fade-in my-auto`;
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    window.closeModal = function () {
+      const overlay = document.getElementById('modal-overlay');
+      overlay.classList.add('hidden');
+      overlay.classList.remove('flex');
+    };
 
     function getPredikat(nilai) {
       const n = Number(nilai);
@@ -833,20 +720,92 @@
       const logEntry = {
         id: 'LOG-' + Date.now(),
         timestamp: ts,
+        createdAtMs: Date.now(),
         user: currentUser ? currentUser.nama : 'Sistem',
         role: currentUser ? currentUser.role : 'SYSTEM',
         aktivitas,
         detail
       };
+
       if (IS_PREVIEW) {
         appState.auditLog.unshift(logEntry);
-      } else {
-        await saveDocFirestore('auditLog', logEntry.id, logEntry);
+      } else if (fbDb) {
+        try {
+          await setDoc(doc(fbDb, 'auditLog', logEntry.id), logEntry);
+        } catch (err) {}
       }
     }
 
+    async function saveDocFirestore(colName, docId, dataObj) {
+      if (IS_PREVIEW || !fbDb) return;
+      await setDoc(doc(fbDb, colName, docId), dataObj, { merge: true });
+    }
+
+    async function deleteDocFirestore(colName, docId) {
+      if (IS_PREVIEW || !fbDb) return;
+      await deleteDoc(doc(fbDb, colName, docId));
+    }
+
+    function refreshCurrentPage() {
+      if (!currentUser) return;
+      const main = document.getElementById('main-content');
+      if (!main) return;
+      updateSchoolBranding();
+      renderNotifications();
+      switch (activePage) {
+        case 'dashboard': renderDashboard(main); break;
+        case 'gtk': renderDataGTK(main); break;
+        case 'jadwal': renderProgramJadwal(main); break;
+        case 'repository': renderRepositoryBerkas(main); break;
+        case 'pelaksanaan': renderPelaksanaanSupervisi(main, selectedEvalAgendaId); break;
+        case 'tindaklanjut': renderTindakLanjut(main); break;
+        case 'instrumen': renderInstrumenDinamis(main); break;
+        case 'laporan': renderLaporanPDF(main, selectedReportAgendaId); break;
+        case 'pengaturan': renderPengaturanAudit(main); break;
+      }
+    }
+
+    function startRealtimeFirestoreListeners() {
+      if (IS_PREVIEW || !fbDb) return;
+      stopRealtimeFirestoreListeners();
+
+      // 1. Config Madrasah
+      unsubscribers.push(onSnapshot(doc(fbDb, 'config', 'main'), (snap) => {
+        if (snap.exists()) {
+          Object.assign(appState.config, snap.data());
+        } else {
+          Object.assign(appState.config, DEFAULT_CONFIG);
+        }
+        updateSchoolBranding();
+        if (activePage === 'pengaturan' || activePage === 'laporan' || activePage === 'dashboard') {
+          refreshCurrentPage();
+        }
+      }));
+
+      // 2. Koleksi Dinamis
+      const collectionsToWatch = ['users', 'jadwal', 'berkas', 'instrumen', 'hasil'];
+      collectionsToWatch.forEach((colName) => {
+        unsubscribers.push(onSnapshot(collection(fbDb, colName), (snapshot) => {
+          appState[colName] = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+          refreshCurrentPage();
+        }));
+      });
+
+      // 3. Audit Log (50 terbaru)
+      const qLogs = query(collection(fbDb, 'auditLog'), orderBy('createdAtMs', 'desc'), limit(50));
+      unsubscribers.push(onSnapshot(qLogs, (snapshot) => {
+        appState.auditLog = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (activePage === 'pengaturan') refreshCurrentPage();
+      }));
+    }
+
+    function stopRealtimeFirestoreListeners() {
+      unsubscribers.forEach(fn => { try { fn(); } catch (e) {} });
+      unsubscribers = [];
+    }
+
     // =========================================================================
-    // 6. HYBRID AUTHENTICATION HANDLERS (FIREBASE AUTH ADMIN + FIRESTORE GTK)
+    // 5. HYBRID AUTHENTICATION HANDLERS
     // =========================================================================
     window.fillDemoAccount = function (roleKey) {
       if (!IS_PREVIEW) return;
@@ -862,7 +821,7 @@
         uInput.value = 'peserta';
         pInput.value = 'edudigital';
       }
-      showToast(`Akun demo "${uInput.value}" siap digunakan.`, 'info');
+      showToast(`Akun demo "${uInput.value}" siap digunakan. Klik Masuk Aplikasi.`, 'info');
     };
 
     window.togglePasswordVisibility = function () {
@@ -875,10 +834,10 @@
         pInput.type = 'password';
         icon.setAttribute('data-lucide', 'eye');
       }
-      lucide.createIcons();
+      if (window.lucide) window.lucide.createIcons();
     };
 
-    function enterApplication(userObj) {
+    function enterAppSession(userObj) {
       currentUser = userObj;
       document.getElementById('login-view').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
@@ -892,107 +851,100 @@
     async function handleLoginSubmit(e) {
       e.preventDefault();
       const identifier = document.getElementById('login-username').value.trim();
-      const password = document.getElementById('login-password').value.trim();
+      const pass = document.getElementById('login-password').value.trim();
 
-      if (!identifier || !password) {
-        showToast('Harap isi identitas login dan kata sandi.', 'warning');
+      if (!identifier || !pass) {
+        showToast('Harap isi kredensial login dengan lengkap.', 'warning');
         return;
       }
 
       // MODE PREVIEW (IN-MEMORY ONLY)
       if (IS_PREVIEW) {
-        if (identifier.includes('@') && password === 'edudigital') {
-          enterApplication({
+        const lowerId = identifier.toLowerCase();
+        if (lowerId.includes('@') && pass === 'edudigital') {
+          enterAppSession({
             id: 'ADMIN-PREVIEW',
-            username: identifier,
+            username: lowerId,
             nama: 'Administrator Madrasah',
             nip: '-',
             jabatan: 'Superadmin Sistem',
             role: 'SUPERADMIN',
             status: 'Aktif'
           });
-          showToast('Berhasil masuk sebagai Superadmin (Mode Preview).', 'success');
+          showToast('Masuk sebagai Superadmin (Mode Preview).', 'success');
           return;
         }
         const found = appState.users.find(
-          u => (u.username.toLowerCase() === identifier.toLowerCase() || u.nip === identifier) && u.password === password
+          u => (u.username.toLowerCase() === lowerId || u.nip === identifier) && u.password === pass
         );
         if (!found) {
-          showToast('Username/NIP atau kata sandi tidak sesuai!', 'error');
+          showToast('Kredensial preview tidak sesuai! Gunakan tombol akun demo.', 'error');
           return;
         }
-        enterApplication(found);
+        enterAppSession(found);
         showToast(`Selamat datang, ${found.nama}!`, 'success');
         return;
       }
 
-      // MODE PRODUKSI (FIREBASE AUTH UNTUK ADMIN & FIRESTORE UNTUK SUPERVISOR/GURU)
-      if (!fbAuth || !fbDb) {
-        showToast('Konfigurasi Firebase belum valid. Periksa firebaseConfig Anda.', 'error');
-        return;
-      }
-
-      setLoader(true, 'Memverifikasi kredensial ke Firebase...');
+      // MODE PRODUKSI (IS_PREVIEW === false)
+      setLoader(true, 'Memverifikasi akun ke Firebase...');
       try {
         if (identifier.includes('@')) {
-          // 1. Login Admin via Firebase Authentication (Email & Password)
-          const cred = await signInWithEmailAndPassword(fbAuth, identifier, password);
+          // 1. SUPERADMIN: Login murni via Firebase Authentication (Email & Password)
+          const cred = await signInWithEmailAndPassword(fbAuth, identifier, pass);
           const adminUser = {
             id: cred.user.uid,
             username: cred.user.email,
-            nama: cred.user.displayName || 'Administrator Madrasah',
+            nama: cred.user.displayName || 'Superadmin Madrasah',
             nip: '-',
-            jabatan: 'Superadmin Sistem',
+            jabatan: 'Administrator Utama',
             role: 'SUPERADMIN',
             status: 'Aktif'
           };
-          startFirestoreListeners();
+          startRealtimeFirestoreListeners();
           setLoader(false);
-          enterApplication(adminUser);
-          await addAuditLog('Login Superadmin', `Admin ${adminUser.username} masuk via Firebase Auth`);
-          showToast(`Selamat datang, ${adminUser.nama}!`, 'success');
+          enterAppSession(adminUser);
+          await addAuditLog('Login Superadmin', `Superadmin (${cred.user.email}) masuk ke sistem.`);
+          showToast('Berhasil masuk sebagai Superadmin.', 'success');
         } else {
-          // 2. Login Supervisor / Guru via Query Koleksi 'users' di Firestore
-          const usersRef = collection(fbDb, 'users');
-          const qByUsername = query(usersRef, where('username', '==', identifier));
-          let snap = await getDocs(qByUsername);
+          // 2. SUPERVISOR / GURU: Validasi langsung terhadap koleksi `users` di Firestore
+          const usersSnap = await getDocs(collection(fbDb, 'users'));
+          const allUsers = usersSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+          const lowerId = identifier.toLowerCase();
 
-          if (snap.empty) {
-            const qByNip = query(usersRef, where('nip', '==', identifier));
-            snap = await getDocs(qByNip);
-          }
+          const matched = allUsers.find(u =>
+            (String(u.username || '').trim().toLowerCase() === lowerId || String(u.nip || '').trim() === identifier) &&
+            String(u.password || '').trim() === pass &&
+            String(u.status || 'Aktif').trim().toLowerCase() === 'aktif'
+          );
 
-          let matchedUser = null;
-          snap.forEach((docSnap) => {
-            const data = docSnap.data();
-            if (String(data.password) === password && String(data.status || 'Aktif').toLowerCase() === 'aktif') {
-              matchedUser = { id: docSnap.id, ...data };
-            }
-          });
-
-          if (!matchedUser) {
+          if (!matched) {
             setLoader(false);
-            showToast('Username/NIP atau kata sandi tidak terdaftar di database.', 'error');
+            showToast('Username/NIP atau kata sandi GTK tidak ditemukan atau akun nonaktif.', 'error');
             return;
           }
 
-          startFirestoreListeners();
+          appState.users = allUsers;
+          startRealtimeFirestoreListeners();
           setLoader(false);
-          enterApplication(matchedUser);
-          await addAuditLog('Login GTK', `${matchedUser.nama} (${matchedUser.role}) masuk ke sistem`);
-          showToast(`Selamat datang, ${matchedUser.nama}!`, 'success');
+          enterAppSession(matched);
+          await addAuditLog('Login GTK', `${matched.nama} (${matched.role}) masuk ke sistem.`);
+          showToast(`Selamat datang, ${matched.nama}!`, 'success');
         }
       } catch (err) {
         setLoader(false);
-        const msg = err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found'
-          ? 'Email atau kata sandi Admin tidak valid.'
-          : `Gagal masuk: ${err.message}`;
+        let msg = 'Gagal masuk ke sistem. Periksa kembali Email/Username dan Kata Sandi.';
+        if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') {
+          msg = 'Email atau kata sandi Superadmin tidak valid di Firebase Auth.';
+        } else if (err.code === 'auth/too-many-requests') {
+          msg = 'Terlalu banyak percobaan login gagal. Coba beberapa saat lagi.';
+        }
         showToast(msg, 'error');
       }
     }
 
     window.handleLogout = async function () {
-      stopFirestoreListeners();
+      stopRealtimeFirestoreListeners();
       if (!IS_PREVIEW && fbAuth && fbAuth.currentUser) {
         try { await signOut(fbAuth); } catch (e) {}
       }
@@ -1005,7 +957,7 @@
     };
 
     // =========================================================================
-    // 7. SIDEBAR, NAVIGATION & NOTIFICATIONS
+    // 6. SIDEBAR, NAVIGATION & NOTIFICATIONS
     // =========================================================================
     const MENU_ITEMS = [
       { id: 'dashboard', label: 'Dashboard Utama', icon: 'layout-grid', subtitle: 'Ringkasan keterlaksanaan supervisi akademik & manajerial madrasah.', roles: ['SUPERADMIN', 'SUPERVISOR', 'GURU'] },
@@ -1021,7 +973,7 @@
     function updateSchoolBranding() {
       const sName = document.getElementById('sidebar-school-name');
       const sYear = document.getElementById('sidebar-school-year');
-      if (sName) sName.textContent = appState.config.namaMadrasah || 'Madrasah Digital';
+      if (sName) sName.textContent = appState.config.namaMadrasah || DEFAULT_CONFIG.namaMadrasah;
       if (sYear) sYear.textContent = `TP ${appState.config.tahunPelajaran || '2026/2027'} • ${appState.config.semester || 'Ganjil'}`;
     }
 
@@ -1035,7 +987,7 @@
           <span class="truncate">${m.label}</span>
         </button>
       `).join('');
-      lucide.createIcons();
+      if (window.lucide) window.lucide.createIcons();
     }
 
     window.openMobileSidebar = function () {
@@ -1054,11 +1006,9 @@
 
     function renderNotifications() {
       const list = document.getElementById('notif-list');
-      if (!list || !currentUser) return;
-      const isGuru = currentUser.role === 'GURU';
-      const userJadwal = appState.jadwal.filter(j => !isGuru || j.idGuru === currentUser.id);
-      const pendingTL = userJadwal.filter(j => j.status === 'Perlu Tindak Lanjut');
-      const scheduled = userJadwal.filter(j => j.status === 'Terjadwal');
+      if (!list) return;
+      const pendingTL = appState.jadwal.filter(j => j.status === 'Perlu Tindak Lanjut');
+      const scheduled = appState.jadwal.filter(j => j.status === 'Terjadwal');
       const items = [
         ...pendingTL.map(j => ({
           title: 'Menunggu Tindak Lanjut',
@@ -1085,23 +1035,6 @@
         `).join('');
     }
 
-    function refreshCurrentPage() {
-      if (!currentUser) return;
-      const main = document.getElementById('main-content');
-      if (!main) return;
-      switch (activePage) {
-        case 'dashboard': renderDashboard(main); break;
-        case 'gtk': renderDataGTK(main); break;
-        case 'jadwal': renderProgramJadwal(main); break;
-        case 'repository': renderRepositoryBerkas(main); break;
-        case 'pelaksanaan': renderPelaksanaanSupervisi(main, selectedEvalAgendaId); break;
-        case 'tindaklanjut': renderTindakLanjut(main); break;
-        case 'instrumen': renderInstrumenDinamis(main); break;
-        case 'laporan': renderLaporanPDF(main, selectedReportAgendaId); break;
-        case 'pengaturan': renderPengaturanAudit(main); break;
-      }
-    }
-
     window.navigateTo = function (pageId, param = null) {
       activePage = pageId;
       window.closeMobileSidebar();
@@ -1125,7 +1058,7 @@
 
       const meta = MENU_ITEMS.find(m => m.id === pageId) || {
         label: 'Pengaturan & Audit Log',
-        subtitle: 'Konfigurasi identitas madrasah dan catatan aktivitas sistem.'
+        subtitle: 'Konfigurasi identitas madrasah, cadangan data, dan catatan aktivitas sistem.'
       };
       document.getElementById('page-title').textContent = meta.label;
       document.getElementById('page-subtitle').textContent = meta.subtitle;
@@ -1143,11 +1076,12 @@
         case 'pengaturan': renderPengaturanAudit(main); break;
         default: renderDashboard(main);
       }
-      document.getElementById('sudi-app-root')?.scrollTo({ top: 0, behavior: 'smooth' });
+      const wrapper = document.getElementById('sudi-root-wrapper');
+      if (wrapper) wrapper.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     // =========================================================================
-    // 8. MODUL 1: DASHBOARD UTAMA (BENTO GRID, CHARTS & KALENDER INTERAKTIF)
+    // 7. MODUL 1: DASHBOARD UTAMA (BENTO GRID, CHARTS & KALENDER INTERAKTIF)
     // =========================================================================
     function renderDashboard(container) {
       const isGuru = currentUser.role === 'GURU';
@@ -1182,12 +1116,10 @@
       const firstDay = new Date(calendarYear, calendarMonth, 1).getDay();
       const daysInMonth = new Date(calendarYear, calendarMonth + 1, 0).getDate();
       const prefixYM = `${calendarYear}-${String(calendarMonth + 1).padStart(2, '0')}`;
-      const eventDates = new Set(agendas.filter(a => a.tanggal.startsWith(prefixYM)).map(a => parseInt(a.tanggal.split('-')[2], 10)));
+      const eventDates = new Set(agendas.filter(a => (a.tanggal || '').startsWith(prefixYM)).map(a => parseInt(a.tanggal.split('-')[2], 10)));
 
       let calCells = '';
-      for (let empty = 0; empty < firstDay; empty++) {
-        calCells += `<div class="h-9"></div>`;
-      }
+      for (let empty = 0; empty < firstDay; empty++) calCells += `<div class="h-9"></div>`;
       for (let d = 1; d <= daysInMonth; d++) {
         const dateStr = `${prefixYM}-${String(d).padStart(2, '0')}`;
         const hasEvent = eventDates.has(d);
@@ -1297,8 +1229,6 @@
 
           <!-- 3-COLUMN ANALYTICS & CALENDAR BENTO GRID -->
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            
-            <!-- Kolom 1: Capaian per Bidang Supervisi -->
             <div class="bg-white/95 backdrop-blur-xs rounded-2xl p-6 border border-slate-200/70 shadow-[0_2px_10px_rgba(0,0,0,0.02)] flex flex-col justify-between">
               <div>
                 <h3 class="text-base font-extrabold text-slate-900">Capaian per Bidang Supervisi</h3>
@@ -1334,7 +1264,6 @@
               </div>
             </div>
 
-            <!-- Kolom 2: Status Pelaksanaan & Mutu (Donut Chart) -->
             <div class="bg-white/95 backdrop-blur-xs rounded-2xl p-6 border border-slate-200/70 shadow-[0_2px_10px_rgba(0,0,0,0.02)] flex flex-col justify-between">
               <div>
                 <h3 class="text-base font-extrabold text-slate-900">Status Pelaksanaan &amp; Mutu</h3>
@@ -1372,7 +1301,6 @@
               </div>
             </div>
 
-            <!-- Kolom 3: Kalender Supervisi Interaktif -->
             <div class="bg-white/95 backdrop-blur-xs rounded-2xl p-6 border border-slate-200/70 shadow-[0_2px_10px_rgba(0,0,0,0.02)] flex flex-col justify-between">
               <div>
                 <div class="flex items-center justify-between">
@@ -1393,9 +1321,7 @@
                 <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-extrabold text-slate-400 uppercase mt-5 mb-2">
                   <span>Min</span><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span>
                 </div>
-                <div class="grid grid-cols-7 gap-1.5">
-                  ${calCells}
-                </div>
+                <div class="grid grid-cols-7 gap-1.5">${calCells}</div>
               </div>
 
               <div class="mt-4 pt-3.5 border-t border-slate-100">
@@ -1403,7 +1329,7 @@
                 ${dayAgendas.length === 0 ? `
                   <p class="text-xs text-slate-400 italic">Tidak ada jadwal supervisi pada tanggal ini.</p>
                 ` : dayAgendas.map(a => `
-                  <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100 text-xs flex items-center justify-between gap-2 mb-1.5">
+                  <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100 text-xs flex items-center justify-between gap-2">
                     <div class="min-w-0">
                       <div class="font-bold text-slate-900 truncate">${a.namaGuru}</div>
                       <div class="text-[11px] text-slate-500 truncate">${a.bidang} &bull; ${a.waktu}</div>
@@ -1413,11 +1339,10 @@
                 `).join('')}
               </div>
             </div>
-
           </div>
         </div>
       `;
-      lucide.createIcons();
+      if (window.lucide) window.lucide.createIcons();
     }
 
     window.changeDashboardMonth = function (delta) {
@@ -1433,27 +1358,17 @@
     };
 
     // =========================================================================
-    // 9. MODUL 2: DATA GURU & TENDIK + TEMPLATE & IMPORT EXCEL
+    // 8. MODUL 2: DATA GURU & TENDIK + TEMPLATE & IMPORT EXCEL
     // =========================================================================
-    let gtkSearchQuery = '';
-    let gtkRoleFilter = 'ALL';
-
-    window.setGtkSearch = function (val) {
-      gtkSearchQuery = val;
-      renderDataGTK(document.getElementById('main-content'));
-    };
-
-    window.setGtkRoleFilter = function (val) {
-      gtkRoleFilter = val;
-      renderDataGTK(document.getElementById('main-content'));
-    };
+    window.gtkSearchQuery = '';
+    window.gtkRoleFilter = 'ALL';
 
     function renderDataGTK(container) {
       const filtered = appState.users.filter(u => {
-        const matchText = (u.nama || '').toLowerCase().includes(gtkSearchQuery.toLowerCase()) ||
-                          (u.nip || '').toLowerCase().includes(gtkSearchQuery.toLowerCase()) ||
-                          (u.jabatan || '').toLowerCase().includes(gtkSearchQuery.toLowerCase());
-        const matchRole = gtkRoleFilter === 'ALL' || u.role === gtkRoleFilter;
+        const matchText = (u.nama || '').toLowerCase().includes(window.gtkSearchQuery.toLowerCase()) ||
+                          (u.nip || '').toLowerCase().includes(window.gtkSearchQuery.toLowerCase()) ||
+                          (u.jabatan || '').toLowerCase().includes(window.gtkSearchQuery.toLowerCase());
+        const matchRole = window.gtkRoleFilter === 'ALL' || u.role === window.gtkRoleFilter;
         return matchText && matchRole;
       });
 
@@ -1461,17 +1376,16 @@
 
       container.innerHTML = `
         <div class="space-y-5 fade-in">
-          <!-- Action Toolbar -->
           <div class="bg-white/95 backdrop-blur-xs rounded-2xl p-5 border border-slate-200/70 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1">
               <div class="relative flex-1 max-w-md">
                 <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                <input type="text" value="${gtkSearchQuery}" oninput="window.setGtkSearch(this.value)" placeholder="Cari nama, NIP, atau jabatan/mapel..." class="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-slate-200 focus:border-emerald-600 outline-none" />
+                <input type="text" value="${window.gtkSearchQuery}" oninput="window.gtkSearchQuery=this.value; window.refreshGTKView()" placeholder="Cari nama, NIP, atau jabatan/mapel..." class="w-full pl-10 pr-4 py-2.5 text-xs rounded-xl border border-slate-200 focus:border-emerald-600 outline-none" />
               </div>
-              <select onchange="window.setGtkRoleFilter(this.value)" class="px-3.5 py-2.5 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-700 outline-none">
-                <option value="ALL" ${gtkRoleFilter === 'ALL' ? 'selected' : ''}>Semua Role (${appState.users.length})</option>
-                <option value="SUPERVISOR" ${gtkRoleFilter === 'SUPERVISOR' ? 'selected' : ''}>Supervisor</option>
-                <option value="GURU" ${gtkRoleFilter === 'GURU' ? 'selected' : ''}>Guru / Tendik</option>
+              <select onchange="window.gtkRoleFilter=this.value; window.refreshGTKView()" class="px-3.5 py-2.5 text-xs font-bold rounded-xl border border-slate-200 bg-white text-slate-700 outline-none">
+                <option value="ALL" ${window.gtkRoleFilter === 'ALL' ? 'selected' : ''}>Semua Role (${appState.users.length})</option>
+                <option value="SUPERVISOR" ${window.gtkRoleFilter === 'SUPERVISOR' ? 'selected' : ''}>Supervisor</option>
+                <option value="GURU" ${window.gtkRoleFilter === 'GURU' ? 'selected' : ''}>Guru / Tendik</option>
               </select>
             </div>
 
@@ -1493,7 +1407,6 @@
             ` : ''}
           </div>
 
-          <!-- Tabel Data GTK -->
           <div class="bg-white/95 backdrop-blur-xs rounded-2xl border border-slate-200/70 shadow-xs overflow-hidden">
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse text-xs">
@@ -1510,16 +1423,14 @@
                 <tbody class="divide-y divide-slate-100">
                   ${filtered.length === 0 ? `
                     <tr>
-                      <td colspan="${canManage ? 6 : 5}" class="py-10 text-center text-slate-400 font-semibold">
-                        Belum ada data Guru &amp; Tendik. Silakan tambahkan atau import data GTK.
+                      <td colspan="${canManage ? 6 : 5}" class="py-12 text-center text-slate-400 font-semibold">
+                        Belum ada data Guru atau Tendik. Klik "Tambah GTK" atau "Import Excel" untuk menambahkan.
                       </td>
                     </tr>
                   ` : filtered.map(u => {
-                    const roleBadge = u.role === 'SUPERADMIN'
-                      ? 'bg-amber-100 text-amber-800'
-                      : u.role === 'SUPERVISOR'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : 'bg-blue-100 text-blue-800';
+                    const roleBadge = u.role === 'SUPERVISOR'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : 'bg-blue-100 text-blue-800';
                     return `
                       <tr class="hover:bg-slate-50/70 transition">
                         <td class="py-3.5 px-5">
@@ -1556,8 +1467,12 @@
           </div>
         </div>
       `;
-      lucide.createIcons();
+      if (window.lucide) window.lucide.createIcons();
     }
+
+    window.refreshGTKView = function () {
+      renderDataGTK(document.getElementById('main-content'));
+    };
 
     window.openGTKModal = function (userId = null) {
       const existing = userId ? appState.users.find(u => u.id === userId) : null;
@@ -1591,7 +1506,7 @@
             </div>
             <div>
               <label class="block font-bold text-slate-700 mb-1">Kata Sandi *</label>
-              <input type="text" id="gtk-password" required value="${existing?.password || 'edudigital'}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none" />
+              <input type="text" id="gtk-password" required value="${existing?.password || ''}" placeholder="Kata sandi login GTK" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none" />
             </div>
           </div>
           <div class="pt-2 flex justify-end gap-2">
@@ -1603,9 +1518,8 @@
 
       document.getElementById('gtk-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const docId = existing ? existing.id : 'USR-' + Date.now();
         const payload = {
-          id: docId,
+          id: existing ? existing.id : 'USR-' + Date.now(),
           nama: document.getElementById('gtk-nama').value.trim(),
           nip: document.getElementById('gtk-nip').value.trim() || '-',
           role: document.getElementById('gtk-role').value,
@@ -1618,16 +1532,14 @@
         if (IS_PREVIEW) {
           if (existing) Object.assign(existing, payload);
           else appState.users.push(payload);
-          await addAuditLog(existing ? 'Edit Data GTK' : 'Tambah Data GTK', payload.nama);
-          window.closeModal();
           renderDataGTK(document.getElementById('main-content'));
-          showToast(existing ? 'Data GTK berhasil diperbarui.' : 'GTK baru berhasil ditambahkan.', 'success');
         } else {
-          await saveDocFirestore('users', docId, payload);
-          await addAuditLog(existing ? 'Edit Data GTK' : 'Tambah Data GTK', payload.nama);
-          window.closeModal();
-          showToast(existing ? 'Data GTK diperbarui di Firestore.' : 'GTK baru disimpan ke Firestore.', 'success');
+          await saveDocFirestore('users', payload.id, payload);
         }
+
+        await addAuditLog(existing ? 'Edit Data GTK' : 'Tambah Data GTK', `${payload.nama} (${payload.role})`);
+        window.closeModal();
+        showToast(existing ? 'Data GTK berhasil diperbarui.' : 'GTK baru berhasil ditambahkan.', 'success');
       });
     };
 
@@ -1647,16 +1559,13 @@
       document.getElementById('confirm-del-gtk').onclick = async () => {
         if (IS_PREVIEW) {
           appState.users = appState.users.filter(u => u.id !== userId);
-          await addAuditLog('Hapus Data GTK', `Menghapus akun ${target.nama}`);
-          window.closeModal();
           renderDataGTK(document.getElementById('main-content'));
-          showToast('Data GTK telah dihapus.', 'success');
         } else {
           await deleteDocFirestore('users', userId);
-          await addAuditLog('Hapus Data GTK', `Menghapus akun ${target.nama}`);
-          window.closeModal();
-          showToast('Data GTK dihapus dari Firestore.', 'success');
         }
+        await addAuditLog('Hapus Data GTK', `Menghapus akun ${target.nama}`);
+        window.closeModal();
+        showToast('Data GTK telah dihapus.', 'success');
       };
     };
 
@@ -1671,7 +1580,7 @@
       ];
       const guideRows = [
         { Kolom: 'Username', Keterangan: 'Wajib diisi, unik (tanpa spasi), digunakan untuk login.' },
-        { Kolom: 'Password', Keterangan: 'Kata sandi awal akun (default: edudigital).' },
+        { Kolom: 'Password', Keterangan: 'Kata sandi awal akun GTK.' },
         { Kolom: 'Nama_Lengkap', Keterangan: 'Wajib diisi beserta gelar akademik.' },
         { Kolom: 'NIP', Keterangan: 'Isi NIP/NUPTK atau tanda "-" jika belum ada.' },
         { Kolom: 'Jabatan_Mapel', Keterangan: 'Mata pelajaran yang diampu atau jabatan tendik.' },
@@ -1721,10 +1630,9 @@
         try {
           const data = new Uint8Array(e.target.result);
           const workbook = XLSX.read(data, { type: 'array' });
-          const sheetName = workbook.SheetNames[0];
-          const rawRows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '' });
+          const rawRows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' });
 
-          const existingUsernames = new Set(appState.users.map(u => String(u.username || '').toLowerCase()));
+          const existingUsernames = new Set(appState.users.map(u => (u.username || '').toLowerCase()));
           const seenInFile = new Set();
 
           parsedExcelGTKRows = rawRows.map((row, idx) => {
@@ -1749,9 +1657,7 @@
           const previewEl = document.getElementById('excel-preview-area');
           previewEl.classList.remove('hidden');
           previewEl.innerHTML = `
-            <div class="flex items-center justify-between">
-              <span class="font-bold text-slate-800">Pratinjau Data (${validCount} valid dari ${parsedExcelGTKRows.length} baris)</span>
-            </div>
+            <div class="font-bold text-slate-800">Pratinjau Data (${validCount} valid dari ${parsedExcelGTKRows.length} baris)</div>
             <div class="max-h-56 overflow-auto border border-slate-200 rounded-xl">
               <table class="w-full text-left border-collapse text-[11px]">
                 <thead class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600">
@@ -1783,7 +1689,6 @@
               </button>
             </div>
           `;
-          lucide.createIcons();
         } catch (err) {
           showToast('Gagal membaca file Excel: ' + err.message, 'error');
         }
@@ -1806,38 +1711,31 @@
 
       if (IS_PREVIEW) {
         appState.users.push(...validRows);
-        await addAuditLog('Import Excel GTK', `Mengimpor ${validRows.length} data GTK`);
-        window.closeModal();
         renderDataGTK(document.getElementById('main-content'));
-        showToast(`${validRows.length} data GTK berhasil diimpor!`, 'success');
       } else {
-        setLoader(true, `Menyimpan ${validRows.length} data GTK ke Firestore...`);
-        for (const row of validRows) {
-          await saveDocFirestore('users', row.id, row);
+        setLoader(true, 'Mengimpor data GTK ke Firestore...');
+        for (const item of validRows) {
+          await saveDocFirestore('users', item.id, item);
         }
-        await addAuditLog('Import Excel GTK', `Mengimpor ${validRows.length} data GTK ke Firestore`);
         setLoader(false);
-        window.closeModal();
-        showToast(`${validRows.length} data GTK berhasil disimpan ke Firestore!`, 'success');
       }
+
+      await addAuditLog('Import Excel GTK', `Mengimpor ${validRows.length} data guru & tendik baru`);
+      window.closeModal();
+      showToast(`${validRows.length} data GTK berhasil diimpor!`, 'success');
     };
 
     // =========================================================================
-    // 10. MODUL 3: PROGRAM & JADWAL
+    // 9. MODUL 3: PROGRAM & JADWAL
     // =========================================================================
-    let jadwalBidangFilter = 'ALL';
-
-    window.setJadwalFilter = function (b) {
-      jadwalBidangFilter = b;
-      renderProgramJadwal(document.getElementById('main-content'));
-    };
+    window.jadwalBidangFilter = 'ALL';
 
     function renderProgramJadwal(container) {
       const isGuru = currentUser.role === 'GURU';
       const canEdit = !isGuru;
       const list = appState.jadwal.filter(j => {
         const matchUser = !isGuru || j.idGuru === currentUser.id;
-        const matchBidang = jadwalBidangFilter === 'ALL' || j.bidang === jadwalBidangFilter;
+        const matchBidang = window.jadwalBidangFilter === 'ALL' || j.bidang === window.jadwalBidangFilter;
         return matchUser && matchBidang;
       });
 
@@ -1846,8 +1744,8 @@
           <div class="bg-white/95 backdrop-blur-xs rounded-2xl p-5 border border-slate-200/70 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex flex-wrap items-center gap-2">
               ${['ALL', 'Administrasi', 'Pelaksanaan', 'Manajerial'].map(b => `
-                <button type="button" onclick="window.setJadwalFilter('${b}')" class="px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  jadwalBidangFilter === b
+                <button type="button" onclick="window.jadwalBidangFilter='${b}'; window.refreshJadwalView()" class="px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  window.jadwalBidangFilter === b
                     ? 'bg-[#059669] text-white shadow-xs'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
                 }">
@@ -1879,7 +1777,7 @@
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${list.length === 0 ? `
-                  <tr><td colspan="6" class="py-10 text-center text-slate-400 font-semibold">Belum ada jadwal supervisi untuk filter ini.</td></tr>
+                  <tr><td colspan="6" class="py-12 text-center text-slate-400 font-semibold">Belum ada agenda jadwal supervisi.</td></tr>
                 ` : list.map(j => {
                   const stBadge = j.status === 'Selesai'
                     ? 'bg-emerald-100 text-emerald-700'
@@ -1926,7 +1824,7 @@
           <!-- Kartu Jadwal Mobile -->
           <div class="md:hidden space-y-3">
             ${list.length === 0 ? `
-              <div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400 font-semibold border border-slate-200/70">Belum ada jadwal supervisi.</div>
+              <div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-400 font-semibold border border-slate-200/70">Belum ada agenda jadwal supervisi.</div>
             ` : list.map(j => `
               <div class="bg-white rounded-2xl p-4 border border-slate-200/70 shadow-xs space-y-3 text-xs">
                 <div class="flex items-center justify-between">
@@ -1953,17 +1851,22 @@
           </div>
         </div>
       `;
-      lucide.createIcons();
+      if (window.lucide) window.lucide.createIcons();
     }
+
+    window.refreshJadwalView = function () {
+      renderProgramJadwal(document.getElementById('main-content'));
+    };
 
     window.openJadwalModal = function (agendaId = null) {
       if (appState.users.length === 0) {
-        showToast('Tambahkan data Guru & Supervisor terlebih dahulu pada menu Data Guru & Tendik.', 'warning');
+        showToast('Tambahkan data Guru & Supervisor di menu Data Guru & Tendik terlebih dahulu.', 'warning');
         return;
       }
+
       const existing = agendaId ? appState.jadwal.find(a => a.id === agendaId) : null;
-      const supervisors = appState.users.filter(u => u.role === 'SUPERVISOR' || u.role === 'SUPERADMIN');
-      const supervisorOptions = supervisors.length > 0 ? supervisors : appState.users;
+      const supervisors = appState.users.filter(u => u.role === 'SUPERVISOR');
+      const supCandidates = supervisors.length > 0 ? supervisors : appState.users;
 
       openModal(existing ? 'Edit Jadwal Supervisi' : 'Buat Jadwal Supervisi Baru', `
         <form id="jadwal-form" class="space-y-4 text-xs">
@@ -2014,7 +1917,7 @@
           <div>
             <label class="block font-bold text-slate-700 mb-1">Supervisor / Tim Penilai *</label>
             <select id="jdw-supervisor" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white font-semibold outline-none">
-              ${supervisorOptions.map(s => `
+              ${supCandidates.map(s => `
                 <option value="${s.id}" ${existing?.idSupervisor === s.id ? 'selected' : ''}>${s.nama}</option>
               `).join('')}
             </select>
@@ -2031,10 +1934,9 @@
         e.preventDefault();
         const guruObj = appState.users.find(u => u.id === document.getElementById('jdw-guru').value);
         const supObj = appState.users.find(u => u.id === document.getElementById('jdw-supervisor').value);
-        const docId = existing ? existing.id : 'AGD-' + Date.now();
 
         const payload = {
-          id: docId,
+          id: existing ? existing.id : 'AGD-' + Date.now(),
           tanggal: document.getElementById('jdw-tanggal').value,
           waktu: document.getElementById('jdw-waktu').value.trim(),
           bidang: document.getElementById('jdw-bidang').value,
@@ -2049,24 +1951,21 @@
         if (IS_PREVIEW) {
           if (existing) Object.assign(existing, payload);
           else appState.jadwal.push(payload);
-          await addAuditLog(existing ? 'Edit Jadwal' : 'Tambah Jadwal', `${payload.namaGuru} (${payload.tanggal})`);
-          window.closeModal();
-          renderNotifications();
           refreshCurrentPage();
-          showToast('Jadwal supervisi berhasil disimpan.', 'success');
         } else {
-          await saveDocFirestore('jadwal', docId, payload);
-          await addAuditLog(existing ? 'Edit Jadwal' : 'Tambah Jadwal', `${payload.namaGuru} (${payload.tanggal})`);
-          window.closeModal();
-          showToast('Jadwal supervisi disimpan ke Firestore.', 'success');
+          await saveDocFirestore('jadwal', payload.id, payload);
         }
+
+        await addAuditLog(existing ? 'Edit Jadwal Supervisi' : 'Tambah Jadwal Supervisi', `${payload.namaGuru} (${payload.tanggal})`);
+        window.closeModal();
+        showToast('Jadwal supervisi berhasil disimpan.', 'success');
       });
     };
 
     window.confirmDeleteAgenda = function (agendaId) {
       const agd = appState.jadwal.find(a => a.id === agendaId);
       if (!agd) return;
-      const relatedHasil = appState.hasil.find(h => h.idAgenda === agendaId);
+      const relatedHasil = appState.hasil.filter(h => h.idAgenda === agendaId);
 
       openModal('Hapus Agenda Supervisi', `
         <div class="space-y-4 text-xs">
@@ -2075,9 +1974,9 @@
             <div class="text-slate-600">${agd.bidang} &bull; ${agd.mapel}</div>
             <div class="text-slate-500">Tanggal: ${formatTanggalIndo(agd.tanggal)} (${agd.waktu})</div>
           </div>
-          ${relatedHasil ? `
+          ${relatedHasil.length > 0 ? `
             <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-medium">
-              Perhatian: Agenda ini sudah memiliki data nilai supervisi. Menghapus jadwal juga akan menghapus hasil penilaian terkait.
+              Perhatian: Menghapus jadwal ini juga akan menghapus hasil penilaian supervisi terkait.
             </div>
           ` : ''}
           <div class="flex justify-end gap-2 pt-2">
@@ -2091,23 +1990,21 @@
         if (IS_PREVIEW) {
           appState.jadwal = appState.jadwal.filter(a => a.id !== agendaId);
           appState.hasil = appState.hasil.filter(h => h.idAgenda !== agendaId);
-          await addAuditLog('Hapus Jadwal Supervisi', `Menghapus agenda ${agd.namaGuru} (${agd.tanggal})`);
-          window.closeModal();
-          renderNotifications();
-          renderProgramJadwal(document.getElementById('main-content'));
-          showToast('Agenda supervisi berhasil dihapus.', 'success');
+          refreshCurrentPage();
         } else {
           await deleteDocFirestore('jadwal', agendaId);
-          if (relatedHasil) await deleteDocFirestore('hasil', relatedHasil.id);
-          await addAuditLog('Hapus Jadwal Supervisi', `Menghapus agenda ${agd.namaGuru} (${agd.tanggal})`);
-          window.closeModal();
-          showToast('Agenda supervisi dihapus dari Firestore.', 'success');
+          for (const h of relatedHasil) {
+            await deleteDocFirestore('hasil', h.id);
+          }
         }
+        await addAuditLog('Hapus Jadwal Supervisi', `Menghapus agenda ${agd.namaGuru}`);
+        window.closeModal();
+        showToast('Agenda supervisi berhasil dihapus.', 'success');
       };
     };
 
     // =========================================================================
-    // 11. MODUL 4: REPOSITORY BERKAS DRIVE
+    // 10. MODUL 4: REPOSITORY BERKAS DRIVE
     // =========================================================================
     function renderRepositoryBerkas(container) {
       const isGuru = currentUser.role === 'GURU';
@@ -2127,7 +2024,7 @@
           </div>
 
           ${list.length === 0 ? `
-            <div class="bg-white rounded-2xl p-10 text-center border border-slate-200/70 text-xs text-slate-400 font-semibold">
+            <div class="bg-white/95 rounded-2xl p-10 text-center border border-slate-200/70 text-xs text-slate-400 font-semibold">
               Belum ada tautan berkas Google Drive yang diunggah.
             </div>
           ` : `
@@ -2166,13 +2063,13 @@
           `}
         </div>
       `;
-      lucide.createIcons();
+      if (window.lucide) window.lucide.createIcons();
     }
 
     window.openUploadBerkasModal = function () {
       const isGuru = currentUser.role === 'GURU';
       if (!isGuru && appState.users.length === 0) {
-        showToast('Tambahkan data Guru terlebih dahulu pada menu Data Guru & Tendik.', 'warning');
+        showToast('Tambahkan data Guru/Tendik terlebih dahulu sebelum mengunggah berkas.', 'warning');
         return;
       }
 
@@ -2206,10 +2103,9 @@
         const ownerId = isGuru ? currentUser.id : document.getElementById('brk-guru').value;
         const ownerObj = isGuru ? currentUser : appState.users.find(u => u.id === ownerId);
         const now = new Date().toISOString().split('T')[0];
-        const docId = 'BRK-' + Date.now();
 
         const payload = {
-          id: docId,
+          id: 'BRK-' + Date.now(),
           idGuru: ownerObj.id,
           namaGuru: ownerObj.nama,
           tahunPelajaran: appState.config.tahunPelajaran,
@@ -2222,16 +2118,14 @@
 
         if (IS_PREVIEW) {
           appState.berkas.unshift(payload);
-          await addAuditLog('Unggah Tautan Drive', `${ownerObj.nama} menambahkan berkas: ${payload.jenisDokumen}`);
-          window.closeModal();
           renderRepositoryBerkas(document.getElementById('main-content'));
-          showToast('Tautan Google Drive berhasil disimpan.', 'success');
         } else {
-          await saveDocFirestore('berkas', docId, payload);
-          await addAuditLog('Unggah Tautan Drive', `${ownerObj.nama} menambahkan berkas: ${payload.jenisDokumen}`);
-          window.closeModal();
-          showToast('Tautan Google Drive disimpan ke Firestore.', 'success');
+          await saveDocFirestore('berkas', payload.id, payload);
         }
+
+        await addAuditLog('Unggah Tautan Drive', `${ownerObj.nama}: ${payload.jenisDokumen}`);
+        window.closeModal();
+        showToast('Tautan Google Drive berhasil disimpan.', 'success');
       });
     };
 
@@ -2265,37 +2159,38 @@
 
       document.getElementById('verif-berkas-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        brk.statusValidasi = document.getElementById('vb-status').value;
-        brk.catatanReviewer = document.getElementById('vb-catatan').value.trim();
+        const updated = {
+          ...brk,
+          statusValidasi: document.getElementById('vb-status').value,
+          catatanReviewer: document.getElementById('vb-catatan').value.trim()
+        };
+
         if (IS_PREVIEW) {
-          await addAuditLog('Verifikasi Berkas', `Status "${brk.statusValidasi}" untuk berkas ${brk.namaGuru}`);
-          window.closeModal();
+          Object.assign(brk, updated);
           renderRepositoryBerkas(document.getElementById('main-content'));
-          showToast('Status verifikasi berkas diperbarui.', 'success');
         } else {
-          await saveDocFirestore('berkas', brk.id, brk);
-          await addAuditLog('Verifikasi Berkas', `Status "${brk.statusValidasi}" untuk berkas ${brk.namaGuru}`);
-          window.closeModal();
-          showToast('Status verifikasi diperbarui di Firestore.', 'success');
+          await saveDocFirestore('berkas', brk.id, updated);
         }
+
+        await addAuditLog('Verifikasi Berkas', `Status "${updated.statusValidasi}" untuk berkas ${brk.namaGuru}`);
+        window.closeModal();
+        showToast('Status verifikasi berkas diperbarui.', 'success');
       });
     };
 
     // =========================================================================
-    // 12. MODUL 5: PELAKSANAAN SUPERVISI (GRID KARTU + PENILAIAN & BERKAS)
+    // 11. MODUL 5: PELAKSANAAN SUPERVISI (GRID KARTU + ISI PENILAIAN & BERKAS)
     // =========================================================================
     let selectedEvalAgendaId = null;
 
     window.openEvalForm = function (agendaId) {
       selectedEvalAgendaId = agendaId;
       renderPelaksanaanSupervisi(document.getElementById('main-content'));
-      document.getElementById('sudi-app-root')?.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     window.closeEvalForm = function () {
       selectedEvalAgendaId = null;
       renderPelaksanaanSupervisi(document.getElementById('main-content'));
-      document.getElementById('sudi-app-root')?.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     window.openBerkasDetailModal = function (berkasId) {
@@ -2335,8 +2230,8 @@
         container.innerHTML = `
           <div class="space-y-5 fade-in">
             ${relevantAgendas.length === 0 ? `
-              <div class="bg-white rounded-2xl p-10 text-center border border-slate-200/70 shadow-xs">
-                <p class="text-sm font-bold text-slate-600">Belum ada agenda supervisi yang tersedia untuk akun Anda.</p>
+              <div class="bg-white/95 rounded-2xl p-10 text-center border border-slate-200/70 shadow-xs">
+                <p class="text-sm font-bold text-slate-600">Belum ada agenda supervisi yang tersedia.</p>
               </div>
             ` : `
               <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -2348,23 +2243,15 @@
                     : j.status === 'Perlu Tindak Lanjut'
                       ? 'bg-amber-50 text-amber-700 border-amber-200'
                       : 'bg-blue-50 text-blue-600 border-blue-200';
-
-                  const predikatHuruf = isEvaluated
-                    ? (hsl.predikat || getPredikat(hsl.nilaiAkhir)).split(' ')[0]
-                    : '';
+                  const predikatHuruf = isEvaluated ? (hsl.predikat || getPredikat(hsl.nilaiAkhir)).split(' ')[0] : '';
 
                   return `
                     <div class="bg-white/95 backdrop-blur-xs rounded-2xl p-6 border border-slate-200/80 shadow-[0_2px_10px_rgba(0,0,0,0.02)] hover:shadow-md transition-all flex flex-col justify-between gap-5">
                       <div>
                         <div class="flex items-center justify-between gap-2 mb-3.5">
-                          <span class="px-3 py-1 rounded-full bg-emerald-50 text-[#059669] text-[11px] font-extrabold">
-                            Supervisi ${j.bidang}
-                          </span>
-                          <span class="px-3 py-1 rounded-full border text-[11px] font-bold ${statusBadgeClass}">
-                            ${j.status}
-                          </span>
+                          <span class="px-3 py-1 rounded-full bg-emerald-50 text-[#059669] text-[11px] font-extrabold">Supervisi ${j.bidang}</span>
+                          <span class="px-3 py-1 rounded-full border text-[11px] font-bold ${statusBadgeClass}">${j.status}</span>
                         </div>
-
                         <h3 class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">${j.namaGuru}</h3>
                         <p class="text-xs font-medium text-slate-500 mt-1">${j.mapel} &bull; ${j.tanggal}</p>
                         <p class="text-[11px] text-slate-400 mt-1">Supervisor: ${j.namaSupervisor}</p>
@@ -2403,7 +2290,7 @@
             `}
           </div>
         `;
-        lucide.createIcons();
+        if (window.lucide) window.lucide.createIcons();
         return;
       }
 
@@ -2414,7 +2301,7 @@
 
       container.innerHTML = `
         <div class="space-y-5 fade-in">
-          <div class="bg-white/95 backdrop-blur-xs rounded-2xl p-4 sm:p-5 border border-slate-200/70 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="bg-white/95 rounded-2xl p-4 sm:p-5 border border-slate-200/70 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <button type="button" onclick="window.closeEvalForm()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-bold text-xs inline-flex items-center gap-2 w-fit transition cursor-pointer">
               <i data-lucide="arrow-left" class="w-4 h-4"></i>
               <span>Kembali ke Daftar Supervisi</span>
@@ -2431,9 +2318,7 @@
             <!-- KOTAK REFERENSI BERKAS PERANGKAT PEMBELAJARAN GURU -->
             <div class="rounded-2xl bg-[#ECFDF5]/80 border border-emerald-200/90 p-5 shadow-2xs">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-                <div class="text-xs font-extrabold text-slate-900">
-                  Berkas Perangkat Pembelajaran (Google Drive Guru):
-                </div>
+                <div class="text-xs font-extrabold text-slate-900">Berkas Perangkat Pembelajaran (Google Drive Guru):</div>
                 <span class="text-[11px] font-medium text-emerald-700">Klik berkas untuk meninjau dokumen sebelum menentukan nilai</span>
               </div>
 
@@ -2448,11 +2333,11 @@
                 <div class="flex flex-wrap items-center gap-3">
                   ${guruBerkas.map(b => `
                     <div class="inline-flex items-center rounded-xl border border-emerald-400/80 bg-white/90 hover:bg-emerald-50 transition shadow-2xs overflow-hidden">
-                      <a href="${b.linkDrive}" target="_blank" rel="noopener noreferrer" title="Buka langsung di Google Drive" class="px-4 py-2.5 inline-flex items-center gap-2 text-xs font-bold text-[#059669] hover:text-[#065F46]">
+                      <a href="${b.linkDrive}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 inline-flex items-center gap-2 text-xs font-bold text-[#059669] hover:text-[#065F46]">
                         <i data-lucide="eye" class="w-4 h-4 shrink-0"></i>
                         <span>${b.jenisDokumen}</span>
                       </a>
-                      <button type="button" onclick="window.openBerkasDetailModal('${b.id}')" title="Lihat Status & Catatan Verifikasi" class="px-2.5 py-2.5 border-l border-emerald-200 text-emerald-700 hover:bg-emerald-100/70 transition cursor-pointer">
+                      <button type="button" onclick="window.openBerkasDetailModal('${b.id}')" class="px-2.5 py-2.5 border-l border-emerald-200 text-emerald-700 hover:bg-emerald-100/70 transition cursor-pointer">
                         <i data-lucide="info" class="w-3.5 h-3.5"></i>
                       </button>
                     </div>
@@ -2461,8 +2346,8 @@
               `}
             </div>
 
-            <!-- BILAH KETERANGAN SKALA KRITERIA 1 - 5 -->
-            <div class="bg-white rounded-2xl px-5 py-3.5 border border-slate-200/80 shadow-2xs flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600">
+            <!-- SKALA KRITERIA 1 - 5 -->
+            <div class="bg-white/95 rounded-2xl px-5 py-3.5 border border-slate-200/80 shadow-2xs flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600">
               <span><b class="text-slate-900">1</b> = Tidak Memiliki</span>
               <span><b class="text-slate-900">2</b> = Kurang Baik</span>
               <span><b class="text-slate-900">3</b> = Cukup Baik</span>
@@ -2470,18 +2355,17 @@
               <span><b class="text-slate-900">5</b> = Sangat Baik</span>
             </div>
 
-            <!-- FORMULIR INSTRUMEN PENILAIAN -->
-            <form id="eval-form" class="space-y-4">
-              ${indicators.length === 0 ? `
-                <div class="bg-white rounded-2xl p-6 text-center border border-slate-200 text-xs text-slate-500">
-                  Belum ada butir instrumen pada bidang <b>${activeAgenda.bidang}</b>. Silakan tambahkan pada menu <b>Instrumen Dinamis</b>.
-                </div>
-              ` : `
+            ${indicators.length === 0 ? `
+              <div class="bg-white/95 rounded-2xl p-8 text-center border border-slate-200/80 text-xs text-slate-500">
+                Belum ada butir indikator untuk bidang <b>${activeAgenda.bidang}</b>. Tambahkan indikator di menu <b>Instrumen Dinamis</b> terlebih dahulu.
+              </div>
+            ` : `
+              <form id="eval-form" class="space-y-4">
                 <div class="space-y-3">
                   ${indicators.map((ins, idx) => {
                     const savedScore = existingHasil?.detailSkor?.[ins.id] ?? 4;
                     return `
-                      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-[0_1px_4px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div class="bg-white/95 rounded-2xl p-4 sm:p-5 border border-slate-200/80 shadow-[0_1px_4px_rgba(0,0,0,0.02)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div class="space-y-1 flex-1">
                           <div class="text-[11px] font-bold text-[#059669]">${ins.aspek}</div>
                           <div class="text-xs sm:text-sm font-extrabold text-slate-900 leading-snug">${idx + 1}. ${ins.indikator}</div>
@@ -2501,63 +2385,63 @@
                     `;
                   }).join('')}
                 </div>
-              `}
 
-              <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-                  <div>
-                    <h4 class="text-sm font-extrabold text-slate-900">Rekapitulasi Skor &amp; Catatan Supervisi</h4>
-                    <p class="text-xs text-slate-500 mt-0.5">Nilai otomatis dihitung berdasarkan akumulasi kriteria yang dipilih.</p>
-                  </div>
-                  <div class="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                <div class="bg-white/95 rounded-2xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-5">
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                     <div>
-                      <div class="text-[10px] font-bold uppercase text-emerald-700">Nilai Akhir</div>
-                      <div id="live-nilai-akhir" class="text-xl font-extrabold text-[#065F46]">0.0</div>
+                      <h4 class="text-sm font-extrabold text-slate-900">Rekapitulasi Skor &amp; Catatan Supervisi</h4>
+                      <p class="text-xs text-slate-500 mt-0.5">Nilai otomatis dihitung berdasarkan akumulasi kriteria yang dipilih.</p>
                     </div>
-                    <span id="live-predikat" class="px-2.5 py-1 rounded-lg bg-[#059669] text-white text-xs font-bold">-</span>
-                  </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                  <div>
-                    <label class="block font-bold text-slate-700 mb-1.5">Catatan Temuan Lapangan / Dokumen *</label>
-                    <textarea id="eval-temuan" rows="3" required ${isGuru ? 'disabled' : ''} placeholder="Tuliskan kekuatan dan hal yang perlu ditingkatkan..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none">${existingHasil?.catatanTemuan || ''}</textarea>
-                  </div>
-                  <div>
-                    <label class="block font-bold text-slate-700 mb-1.5">Rekomendasi Tindak Lanjut *</label>
-                    <textarea id="eval-rekomendasi" rows="3" required ${isGuru ? 'disabled' : ''} placeholder="Saran perbaikan atau tindak lanjut pembinaan..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none">${existingHasil?.rekomendasi || ''}</textarea>
-                  </div>
-                </div>
-
-                ${!isGuru ? `
-                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
-                    <div class="flex items-center gap-2 text-xs">
-                      <span class="font-bold text-slate-700">Status Pasca Supervisi:</span>
-                      <select id="eval-status-agenda" class="px-3 py-2 rounded-xl border border-slate-200 font-bold text-slate-700 bg-white outline-none">
-                        <option value="Selesai" ${activeAgenda.status === 'Selesai' ? 'selected' : ''}>Selesai (Tuntas)</option>
-                        <option value="Perlu Tindak Lanjut" ${activeAgenda.status !== 'Selesai' ? 'selected' : ''}>Perlu Tindak Lanjut</option>
-                      </select>
+                    <div class="flex items-center gap-3 px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                      <div>
+                        <div class="text-[10px] font-bold uppercase text-emerald-700">Nilai Akhir</div>
+                        <div id="live-nilai-akhir" class="text-xl font-extrabold text-[#065F46]">0.0</div>
+                      </div>
+                      <span id="live-predikat" class="px-2.5 py-1 rounded-lg bg-[#059669] text-white text-xs font-bold">-</span>
                     </div>
-                    <button type="submit" ${indicators.length === 0 ? 'disabled' : ''} class="px-6 py-3 rounded-xl bg-[#059669] hover:bg-[#065F46] disabled:opacity-50 text-white font-bold text-xs inline-flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
-                      <i data-lucide="save" class="w-4 h-4"></i>
-                      <span>Simpan Hasil Penilaian</span>
-                    </button>
                   </div>
-                ` : ''}
-              </div>
-            </form>
+
+                  <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <div>
+                      <label class="block font-bold text-slate-700 mb-1.5">Catatan Temuan Lapangan / Dokumen *</label>
+                      <textarea id="eval-temuan" rows="3" required ${isGuru ? 'disabled' : ''} placeholder="Tuliskan kekuatan dan hal yang perlu ditingkatkan..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none">${existingHasil?.catatanTemuan || ''}</textarea>
+                    </div>
+                    <div>
+                      <label class="block font-bold text-slate-700 mb-1.5">Rekomendasi Tindak Lanjut *</label>
+                      <textarea id="eval-rekomendasi" rows="3" required ${isGuru ? 'disabled' : ''} placeholder="Saran perbaikan atau tindak lanjut pembinaan..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none">${existingHasil?.rekomendasi || ''}</textarea>
+                    </div>
+                  </div>
+
+                  ${!isGuru ? `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+                      <div class="flex items-center gap-2 text-xs">
+                        <span class="font-bold text-slate-700">Status Pasca Supervisi:</span>
+                        <select id="eval-status-agenda" class="px-3 py-2 rounded-xl border border-slate-200 font-bold text-slate-700 bg-white outline-none">
+                          <option value="Selesai" ${activeAgenda.status === 'Selesai' ? 'selected' : ''}>Selesai (Tuntas)</option>
+                          <option value="Perlu Tindak Lanjut" ${activeAgenda.status !== 'Selesai' ? 'selected' : ''}>Perlu Tindak Lanjut</option>
+                        </select>
+                      </div>
+                      <button type="submit" class="px-6 py-3 rounded-xl bg-[#059669] hover:bg-[#065F46] text-white font-bold text-xs inline-flex items-center justify-center gap-2 shadow-sm transition cursor-pointer">
+                        <i data-lucide="save" class="w-4 h-4"></i>
+                        <span>Simpan Hasil Penilaian</span>
+                      </button>
+                    </div>
+                  ` : ''}
+                </div>
+              </form>
+            `}
           ` : ''}
         </div>
       `;
 
-      lucide.createIcons();
-      if (activeAgenda) {
+      if (window.lucide) window.lucide.createIcons();
+      if (activeAgenda && indicators.length > 0) {
         window.recalcEvalScore();
         const form = document.getElementById('eval-form');
         if (form && !isGuru) {
-          form.addEventListener('submit', (e) => {
+          form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            saveEvaluationResult(activeAgenda, indicators);
+            await saveEvaluationResult(activeAgenda, indicators);
           });
         }
       }
@@ -2596,46 +2480,48 @@
       const predikat = getPredikat(nilaiAkhir);
       const newStatus = document.getElementById('eval-status-agenda').value;
 
-      agenda.status = newStatus;
-      let hasilObj = appState.hasil.find(h => h.idAgenda === agenda.id);
+      const updatedAgenda = { ...agenda, status: newStatus };
+      const existingHasil = appState.hasil.find(h => h.idAgenda === agenda.id);
       const now = new Date().toISOString().split('T')[0];
 
-      if (hasilObj) {
-        hasilObj.detailSkor = detailSkor;
-        hasilObj.nilaiAkhir = nilaiAkhir;
-        hasilObj.predikat = predikat;
-        hasilObj.catatanTemuan = document.getElementById('eval-temuan').value.trim();
-        hasilObj.rekomendasi = document.getElementById('eval-rekomendasi').value.trim();
-        hasilObj.statusTL = newStatus === 'Selesai' ? 'Tuntas' : 'Dalam Proses';
+      const hasilPayload = existingHasil ? {
+        ...existingHasil,
+        detailSkor,
+        nilaiAkhir,
+        predikat,
+        catatanTemuan: document.getElementById('eval-temuan').value.trim(),
+        rekomendasi: document.getElementById('eval-rekomendasi').value.trim(),
+        statusTL: newStatus === 'Selesai' ? 'Tuntas' : 'Dalam Proses'
+      } : {
+        id: 'HSL-' + Date.now(),
+        idAgenda: agenda.id,
+        tanggalPelaksanaan: now,
+        detailSkor,
+        nilaiAkhir,
+        predikat,
+        catatanTemuan: document.getElementById('eval-temuan').value.trim(),
+        rekomendasi: document.getElementById('eval-rekomendasi').value.trim(),
+        refleksiGuru: '',
+        tindakLanjutSupervisor: '',
+        statusTL: newStatus === 'Selesai' ? 'Tuntas' : 'Dalam Proses'
+      };
+
+      if (IS_PREVIEW) {
+        Object.assign(agenda, updatedAgenda);
+        if (existingHasil) Object.assign(existingHasil, hasilPayload);
+        else appState.hasil.push(hasilPayload);
       } else {
-        hasilObj = {
-          id: 'HSL-' + Date.now(),
-          idAgenda: agenda.id,
-          tanggalPelaksanaan: now,
-          detailSkor,
-          nilaiAkhir,
-          predikat,
-          catatanTemuan: document.getElementById('eval-temuan').value.trim(),
-          rekomendasi: document.getElementById('eval-rekomendasi').value.trim(),
-          refleksiGuru: '',
-          tindakLanjutSupervisor: '',
-          statusTL: newStatus === 'Selesai' ? 'Tuntas' : 'Dalam Proses'
-        };
-        if (IS_PREVIEW) appState.hasil.push(hasilObj);
+        await saveDocFirestore('jadwal', agenda.id, updatedAgenda);
+        await saveDocFirestore('hasil', hasilPayload.id, hasilPayload);
       }
 
-      if (!IS_PREVIEW) {
-        await saveDocFirestore('jadwal', agenda.id, agenda);
-        await saveDocFirestore('hasil', hasilObj.id, hasilObj);
-      }
-      await addAuditLog('Simpan Hasil Supervisi', `Menilai ${agenda.namaGuru} (${agenda.bidang}) dengan skor ${nilaiAkhir}`);
-      renderNotifications();
+      await addAuditLog('Simpan Hasil Supervisi', `Menilai ${agenda.namaGuru} (${agenda.bidang}) skor ${nilaiAkhir}`);
       showToast(`Hasil supervisi ${agenda.namaGuru} (${nilaiAkhir}) berhasil disimpan!`, 'success');
       window.closeEvalForm();
     }
 
     // =========================================================================
-    // 13. MODUL 6 & 7: TINDAK LANJUT & REFLEKSI + INSTRUMEN DINAMIS
+    // 12. MODUL 6 & 7: TINDAK LANJUT & REFLEKSI + INSTRUMEN DINAMIS
     // =========================================================================
     function renderTindakLanjut(container) {
       const isGuru = currentUser.role === 'GURU';
@@ -2647,7 +2533,7 @@
       container.innerHTML = `
         <div class="space-y-5 fade-in">
           ${evaluated.length === 0 ? `
-            <div class="bg-white rounded-2xl p-10 text-center border border-slate-200/70">
+            <div class="bg-white/95 rounded-2xl p-10 text-center border border-slate-200/70">
               <p class="text-sm font-bold text-slate-600">Belum ada hasil supervisi yang memerlukan refleksi atau tindak lanjut.</p>
             </div>
           ` : evaluated.map(j => {
@@ -2686,7 +2572,7 @@
           }).join('')}
         </div>
       `;
-      lucide.createIcons();
+      if (window.lucide) window.lucide.createIcons();
     }
 
     window.openRefleksiModal = function (hasilId) {
@@ -2722,40 +2608,47 @@
 
       document.getElementById('refleksi-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        hsl.refleksiGuru = document.getElementById('ref-guru').value.trim();
+        const updatedHasil = {
+          ...hsl,
+          refleksiGuru: document.getElementById('ref-guru').value.trim()
+        };
+        let updatedAgenda = agd ? { ...agd } : null;
+
         if (!isGuru) {
-          hsl.tindakLanjutSupervisor = document.getElementById('ref-sup').value.trim();
-          hsl.statusTL = document.getElementById('ref-status').value;
-          if (agd) agd.status = hsl.statusTL === 'Tuntas' ? 'Selesai' : 'Perlu Tindak Lanjut';
+          updatedHasil.tindakLanjutSupervisor = document.getElementById('ref-sup').value.trim();
+          updatedHasil.statusTL = document.getElementById('ref-status').value;
+          if (updatedAgenda) {
+            updatedAgenda.status = updatedHasil.statusTL === 'Tuntas' ? 'Selesai' : 'Perlu Tindak Lanjut';
+          }
         }
-        if (!IS_PREVIEW) {
-          await saveDocFirestore('hasil', hsl.id, hsl);
-          if (agd) await saveDocFirestore('jadwal', agd.id, agd);
+
+        if (IS_PREVIEW) {
+          Object.assign(hsl, updatedHasil);
+          if (agd && updatedAgenda) Object.assign(agd, updatedAgenda);
+          renderTindakLanjut(document.getElementById('main-content'));
+        } else {
+          await saveDocFirestore('hasil', hsl.id, updatedHasil);
+          if (updatedAgenda) await saveDocFirestore('jadwal', updatedAgenda.id, updatedAgenda);
         }
+
         await addAuditLog('Update Refleksi & TL', `Memperbarui refleksi supervisi ${agd?.namaGuru || ''}`);
         window.closeModal();
-        renderTindakLanjut(document.getElementById('main-content'));
         showToast('Refleksi dan tindak lanjut berhasil disimpan.', 'success');
       });
     };
 
-    let instrumenBidangTab = 'Administrasi';
-
-    window.setInstrumenTab = function (b) {
-      instrumenBidangTab = b;
-      renderInstrumenDinamis(document.getElementById('main-content'));
-    };
+    window.instrumenBidangTab = 'Administrasi';
 
     function renderInstrumenDinamis(container) {
-      const list = appState.instrumen.filter(i => i.bidang === instrumenBidangTab);
+      const list = appState.instrumen.filter(i => i.bidang === window.instrumenBidangTab);
 
       container.innerHTML = `
         <div class="space-y-5 fade-in">
           <div class="bg-white/95 backdrop-blur-xs rounded-2xl p-5 border border-slate-200/70 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div class="flex flex-wrap items-center gap-2">
               ${['Administrasi', 'Pelaksanaan', 'Manajerial'].map(b => `
-                <button type="button" onclick="window.setInstrumenTab('${b}')" class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                  instrumenBidangTab === b ? 'bg-[#059669] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
+                <button type="button" onclick="window.instrumenBidangTab='${b}'; window.refreshInstrumenView()" class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
+                  window.instrumenBidangTab === b ? 'bg-[#059669] text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
                 }">${b}</button>
               `).join('')}
             </div>
@@ -2779,13 +2672,13 @@
               </thead>
               <tbody class="divide-y divide-slate-100">
                 ${list.length === 0 ? `
-                  <tr><td colspan="5" class="py-10 text-center text-slate-400 font-semibold">Belum ada butir indikator pada bidang ${instrumenBidangTab}.</td></tr>
+                  <tr><td colspan="5" class="py-12 text-center text-slate-400 font-semibold">Belum ada butir indikator untuk bidang ${window.instrumenBidangTab}. Klik "Tambah Indikator" untuk membuat.</td></tr>
                 ` : list.map((ins, idx) => `
                   <tr class="hover:bg-slate-50/70">
                     <td class="py-3 px-5 font-bold text-slate-500">${idx + 1}</td>
                     <td class="py-3 px-4 font-bold text-[#059669]">${ins.aspek}</td>
                     <td class="py-3 px-4 font-medium text-slate-800">${ins.indikator}</td>
-                    <td class="py-3 px-4 text-center font-extrabold text-slate-700">${ins.bobot}</td>
+                    <td class="py-3 px-4 text-center font-extrabold text-slate-700">${ins.bobot || 5}</td>
                     <td class="py-3 px-5 text-right">
                       <button type="button" onclick="window.deleteInstrumen('${ins.id}')" class="p-1.5 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 cursor-pointer">
                         <i data-lucide="trash-2" class="w-4 h-4"></i>
@@ -2798,11 +2691,15 @@
           </div>
         </div>
       `;
-      lucide.createIcons();
+      if (window.lucide) window.lucide.createIcons();
     }
 
+    window.refreshInstrumenView = function () {
+      renderInstrumenDinamis(document.getElementById('main-content'));
+    };
+
     window.openAddInstrumenModal = function () {
-      openModal(`Tambah Indikator (${instrumenBidangTab})`, `
+      openModal(`Tambah Indikator (${window.instrumenBidangTab})`, `
         <form id="ins-form" class="space-y-4 text-xs">
           <div>
             <label class="block font-bold text-slate-700 mb-1">Kelompok Aspek *</label>
@@ -2821,26 +2718,24 @@
 
       document.getElementById('ins-form').addEventListener('submit', async (e) => {
         e.preventDefault();
-        const docId = 'INS-' + Date.now();
         const payload = {
-          id: docId,
-          bidang: instrumenBidangTab,
+          id: 'INS-' + Date.now(),
+          bidang: window.instrumenBidangTab,
           aspek: document.getElementById('ins-aspek').value.trim(),
           indikator: document.getElementById('ins-teks').value.trim(),
           bobot: 5
         };
+
         if (IS_PREVIEW) {
           appState.instrumen.push(payload);
-          await addAuditLog('Tambah Instrumen', `Menambahkan indikator pada bidang ${instrumenBidangTab}`);
-          window.closeModal();
           renderInstrumenDinamis(document.getElementById('main-content'));
-          showToast('Indikator baru berhasil ditambahkan.', 'success');
         } else {
-          await saveDocFirestore('instrumen', docId, payload);
-          await addAuditLog('Tambah Instrumen', `Menambahkan indikator pada bidang ${instrumenBidangTab}`);
-          window.closeModal();
-          showToast('Indikator baru disimpan ke Firestore.', 'success');
+          await saveDocFirestore('instrumen', payload.id, payload);
         }
+
+        await addAuditLog('Tambah Instrumen', `Menambahkan indikator pada bidang ${window.instrumenBidangTab}`);
+        window.closeModal();
+        showToast('Indikator baru berhasil ditambahkan.', 'success');
       });
     };
 
@@ -2848,19 +2743,18 @@
       if (IS_PREVIEW) {
         appState.instrumen = appState.instrumen.filter(i => i.id !== id);
         renderInstrumenDinamis(document.getElementById('main-content'));
-        showToast('Indikator berhasil dihapus.', 'info');
       } else {
         await deleteDocFirestore('instrumen', id);
-        showToast('Indikator dihapus dari Firestore.', 'info');
       }
+      showToast('Indikator berhasil dihapus.', 'info');
     };
 
     // =========================================================================
-    // 14. MODUL 8: LAPORAN & CETAK PDF (REKAPITULASI + LEMBAR HASIL RESMI)
+    // 13. MODUL 8: LAPORAN & CETAK PDF
     // =========================================================================
     let selectedReportAgendaId = null;
 
-    window.exportRekapSupervisiExcel = function () {
+    window.exportRekapSupervisiExcel = async function () {
       if (typeof XLSX === 'undefined') {
         showToast('Pustaka Excel sedang dimuat, silakan coba sesaat lagi.', 'warning');
         return;
@@ -2879,7 +2773,7 @@
           Nama_Guru_Unit: j.namaGuru,
           NIP: guruObj?.nip || '-',
           Bidang_Supervisi: j.bidang,
-          Mapel_Tugas: j.mapel.split('•')[0].trim(),
+          Mapel_Tugas: (j.mapel || '').split('•')[0].trim(),
           Tanggal: j.tanggal,
           Supervisor: j.namaSupervisor,
           Status: j.status,
@@ -2896,7 +2790,7 @@
       ];
       XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Supervisi');
       XLSX.writeFile(wb, `Rekap_Supervisi_${(appState.config.namaMadrasah || 'Madrasah').replace(/\s+/g, '_')}.xlsx`);
-      addAuditLog('Ekspor Rekap Excel', 'Mengunduh rekapitulasi hasil supervisi dalam format Excel');
+      await addAuditLog('Ekspor Rekap Excel', 'Mengunduh rekapitulasi hasil supervisi dalam format Excel');
       showToast('Rekapitulasi supervisi berhasil diekspor ke Excel.', 'success');
     };
 
@@ -2932,7 +2826,7 @@
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
                 <div>
                   <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Rekapitulasi &amp; Cetak Lembar Hasil Supervisi</h2>
-                  <p class="text-xs text-slate-500 mt-1">Format lembar hasil resmi ${appState.config.namaMadrasah} (Kriteria 1–5 &amp; Tanda Tangan Kepala Madrasah).</p>
+                  <p class="text-xs text-slate-500 mt-1">Format lembar hasil resmi ${appState.config.namaMadrasah} (Kriteria 1–5, Tanda Tangan Kepala Madrasah).</p>
                 </div>
 
                 <button type="button" onclick="window.exportRekapSupervisiExcel()" class="px-4 py-2.5 rounded-xl bg-[#059669] hover:bg-[#065F46] text-white font-bold text-xs inline-flex items-center justify-center gap-2 shadow-xs transition cursor-pointer shrink-0">
@@ -2992,7 +2886,7 @@
             </div>
           </div>
         `;
-        lucide.createIcons();
+        if (window.lucide) window.lucide.createIcons();
         return;
       }
 
@@ -3047,7 +2941,7 @@
 
       container.innerHTML = `
         <div class="space-y-5 fade-in">
-          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200/70 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
+          <div class="bg-white/95 rounded-2xl p-4 sm:p-5 border border-slate-200/70 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 no-print">
             <button type="button" onclick="window.closeHasilPDFPreview()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 font-bold text-xs inline-flex items-center gap-2 w-fit transition cursor-pointer">
               <i data-lucide="arrow-left" class="w-4 h-4"></i>
               <span>Kembali ke Rekapitulasi</span>
@@ -3202,18 +3096,17 @@
           ` : ''}
         </div>
       `;
-      lucide.createIcons();
+      if (window.lucide) window.lucide.createIcons();
     }
 
     // =========================================================================
-    // 15. MODUL 9: PENGATURAN & AUDIT LOG
+    // 14. MODUL 9: PENGATURAN, BACKUP & RESTORE, SERTA AUDIT LOG
     // =========================================================================
     let tempUploadedLogoData = null;
 
     window.handleLogoUploadChange = function (event) {
       const file = event.target.files[0];
       if (!file) return;
-
       if (!file.type.startsWith('image/')) {
         showToast('Harap pilih file gambar (PNG, JPG, WEBP, atau SVG).', 'warning');
         return;
@@ -3244,9 +3137,7 @@
           tempUploadedLogoData = canvas.toDataURL('image/png', 0.9);
           const previewBox = document.getElementById('cfg-logo-preview');
           const resetBtn = document.getElementById('btn-reset-logo');
-          if (previewBox) {
-            previewBox.innerHTML = `<img src="${tempUploadedLogoData}" alt="Preview Logo" class="w-full h-full object-contain" />`;
-          }
+          if (previewBox) previewBox.innerHTML = `<img src="${tempUploadedLogoData}" alt="Preview Logo" class="w-full h-full object-contain" />`;
           if (resetBtn) resetBtn.classList.remove('hidden');
           showToast('Logo siap digunakan. Klik Simpan Konfigurasi Madrasah untuk menerapkan.', 'info');
         };
@@ -3280,83 +3171,113 @@
 
       container.innerHTML = `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 fade-in">
-          <!-- Pengaturan Identitas Madrasah -->
-          <div class="lg:col-span-5 bg-white/95 backdrop-blur-xs rounded-2xl p-6 border border-slate-200/70 shadow-xs h-fit">
-            <h3 class="text-base font-extrabold text-slate-900 mb-1">Identitas Madrasah &amp; Tahun Pelajaran</h3>
-            <p class="text-xs text-slate-500 mb-5">Perubahan otomatis diterapkan pada sidebar dan kop laporan cetak.</p>
+          <div class="lg:col-span-5 space-y-6">
+            <!-- Pengaturan Identitas Madrasah -->
+            <div class="bg-white/95 backdrop-blur-xs rounded-2xl p-6 border border-slate-200/70 shadow-xs h-fit">
+              <h3 class="text-base font-extrabold text-slate-900 mb-1">Identitas Madrasah &amp; Tahun Pelajaran</h3>
+              <p class="text-xs text-slate-500 mb-5">Perubahan otomatis diterapkan pada sidebar dan kop laporan cetak.</p>
 
-            <form id="config-form" class="space-y-4 text-xs">
-              <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
-                <label class="block font-bold text-slate-700 mb-2">Logo Kop Laporan Supervisi</label>
-                <div class="flex items-center gap-3.5">
-                  <div id="cfg-logo-preview" class="w-16 h-16 rounded-2xl ${currentLogo ? 'bg-white border border-slate-200 p-1' : 'bg-[#065F46]'} flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
-                    ${currentLogo ? `
-                      <img src="${currentLogo}" alt="Logo Madrasah" class="w-full h-full object-contain" />
-                    ` : `
-                      <svg class="w-9 h-9" viewBox="0 0 36 36" fill="none">
-                        <path d="M18 4L7 8.5V17C7 24.5 11.7 31.4 18 33.2C24.3 31.4 29 24.5 29 17V8.5L18 4Z" fill="#059669" stroke="#F59E0B" stroke-width="2"/>
-                        <path d="M13.5 18.5L16.5 21.5L23 15" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-                      </svg>
-                    `}
-                  </div>
-                  <div class="flex-1 space-y-2">
-                    <p class="text-[11px] text-slate-500 leading-relaxed">Format PNG/JPG transparan atau persegi. Otomatis tampil di sisi kiri Kop Laporan PDF.</p>
-                    ${canEditConfig ? `
-                      <div class="flex flex-wrap items-center gap-2">
-                        <label class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#059669] border border-emerald-200 font-bold text-[11px] inline-flex items-center gap-1.5 cursor-pointer transition">
-                          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
-                          <span>Pilih Logo</span>
-                          <input type="file" id="cfg-logo-input" accept="image/*" class="hidden" onchange="window.handleLogoUploadChange(event)" />
-                        </label>
-                        <button type="button" id="btn-reset-logo" onclick="window.resetMadrasahLogo()" class="${currentLogo ? '' : 'hidden'} px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px] cursor-pointer transition">
-                          Reset Default
-                        </button>
-                      </div>
-                    ` : ''}
+              <form id="config-form" class="space-y-4 text-xs">
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
+                  <label class="block font-bold text-slate-700 mb-2">Logo Kop Laporan Supervisi</label>
+                  <div class="flex items-center gap-3.5">
+                    <div id="cfg-logo-preview" class="w-16 h-16 rounded-2xl ${currentLogo ? 'bg-white border border-slate-200 p-1' : 'bg-[#065F46]'} flex items-center justify-center shrink-0 overflow-hidden shadow-2xs">
+                      ${currentLogo ? `
+                        <img src="${currentLogo}" alt="Logo Madrasah" class="w-full h-full object-contain" />
+                      ` : `
+                        <svg class="w-9 h-9" viewBox="0 0 36 36" fill="none">
+                          <path d="M18 4L7 8.5V17C7 24.5 11.7 31.4 18 33.2C24.3 31.4 29 24.5 29 17V8.5L18 4Z" fill="#059669" stroke="#F59E0B" stroke-width="2"/>
+                          <path d="M13.5 18.5L16.5 21.5L23 15" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      `}
+                    </div>
+                    <div class="flex-1 space-y-2">
+                      <p class="text-[11px] text-slate-500 leading-relaxed">Format PNG/JPG transparan atau persegi. Otomatis tampil di sisi kiri Kop Laporan PDF.</p>
+                      ${canEditConfig ? `
+                        <div class="flex flex-wrap items-center gap-2">
+                          <label class="px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#059669] border border-emerald-200 font-bold text-[11px] inline-flex items-center gap-1.5 cursor-pointer transition">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                            <span>Pilih Logo</span>
+                            <input type="file" id="cfg-logo-input" accept="image/*" class="hidden" onchange="window.handleLogoUploadChange(event)" />
+                          </label>
+                          <button type="button" id="btn-reset-logo" onclick="window.resetMadrasahLogo()" class="${currentLogo ? '' : 'hidden'} px-2.5 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-[11px] cursor-pointer transition">
+                            Reset Default
+                          </button>
+                        </div>
+                      ` : ''}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div>
-                <label class="block font-bold text-slate-700 mb-1">Nama Madrasah</label>
-                <input type="text" id="cfg-nama" ${!canEditConfig ? 'disabled' : ''} value="${appState.config.namaMadrasah || ''}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none disabled:bg-slate-50" />
-              </div>
-              <div>
-                <label class="block font-bold text-slate-700 mb-1">Alamat Lengkap</label>
-                <textarea id="cfg-alamat" rows="2" ${!canEditConfig ? 'disabled' : ''} class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none disabled:bg-slate-50">${appState.config.alamatMadrasah || ''}</textarea>
-              </div>
-              <div class="grid grid-cols-2 gap-3">
                 <div>
-                  <label class="block font-bold text-slate-700 mb-1">Tahun Pelajaran</label>
-                  <input type="text" id="cfg-tp" ${!canEditConfig ? 'disabled' : ''} value="${appState.config.tahunPelajaran || '2026/2027'}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none disabled:bg-slate-50" />
+                  <label class="block font-bold text-slate-700 mb-1">Nama Madrasah</label>
+                  <input type="text" id="cfg-nama" ${!canEditConfig ? 'disabled' : ''} value="${appState.config.namaMadrasah}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none disabled:bg-slate-50" />
                 </div>
                 <div>
-                  <label class="block font-bold text-slate-700 mb-1">Semester</label>
-                  <select id="cfg-sem" ${!canEditConfig ? 'disabled' : ''} class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white font-semibold outline-none disabled:bg-slate-50">
-                    <option value="Ganjil" ${appState.config.semester === 'Ganjil' ? 'selected' : ''}>Ganjil</option>
-                    <option value="Genap" ${appState.config.semester === 'Genap' ? 'selected' : ''}>Genap</option>
-                  </select>
+                  <label class="block font-bold text-slate-700 mb-1">Alamat Lengkap</label>
+                  <textarea id="cfg-alamat" rows="2" ${!canEditConfig ? 'disabled' : ''} class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none disabled:bg-slate-50">${appState.config.alamatMadrasah}</textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Tahun Pelajaran</label>
+                    <input type="text" id="cfg-tp" ${!canEditConfig ? 'disabled' : ''} value="${appState.config.tahunPelajaran}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none disabled:bg-slate-50" />
+                  </div>
+                  <div>
+                    <label class="block font-bold text-slate-700 mb-1">Semester</label>
+                    <select id="cfg-sem" ${!canEditConfig ? 'disabled' : ''} class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white font-semibold outline-none disabled:bg-slate-50">
+                      <option value="Ganjil" ${appState.config.semester === 'Ganjil' ? 'selected' : ''}>Ganjil</option>
+                      <option value="Genap" ${appState.config.semester === 'Genap' ? 'selected' : ''}>Genap</option>
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">Nama Kepala Madrasah</label>
+                  <input type="text" id="cfg-kepsek" ${!canEditConfig ? 'disabled' : ''} value="${appState.config.namaKepsek}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none disabled:bg-slate-50" />
+                </div>
+                <div>
+                  <label class="block font-bold text-slate-700 mb-1">NIP Kepala Madrasah</label>
+                  <input type="text" id="cfg-nip" ${!canEditConfig ? 'disabled' : ''} value="${appState.config.nipKepsek}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none disabled:bg-slate-50" />
+                </div>
+
+                ${canEditConfig ? `
+                  <button type="submit" class="w-full py-3 rounded-xl bg-[#059669] hover:bg-[#065F46] text-white font-bold shadow-xs transition cursor-pointer">
+                    Simpan Konfigurasi Madrasah
+                  </button>
+                ` : ''}
+              </form>
+            </div>
+
+            ${canEditConfig ? `
+              <!-- Kartu Backup & Restore Database JSON -->
+              <div class="bg-white/95 backdrop-blur-xs rounded-2xl p-6 border border-slate-200/70 shadow-xs h-fit">
+                <div class="flex items-start justify-between gap-3 mb-2">
+                  <div>
+                    <h3 class="text-base font-extrabold text-slate-900">Backup &amp; Restore Database</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">Cadangkan seluruh koleksi data (Konfigurasi, GTK, Jadwal, Berkas, Instrumen, Hasil) ke file JSON atau pulihkan kembali.</p>
+                  </div>
+                  <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                    <i data-lucide="database-backup" class="w-5 h-5"></i>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 text-xs">
+                  <button type="button" onclick="window.exportDatabaseBackup()" class="py-3 px-4 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-[#059669] border border-emerald-200 font-extrabold inline-flex items-center justify-center gap-2 transition cursor-pointer">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Unduh Backup (.json)</span>
+                  </button>
+
+                  <label class="py-3 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-extrabold inline-flex items-center justify-center gap-2 transition cursor-pointer">
+                    <i data-lucide="upload" class="w-4 h-4 text-amber-600"></i>
+                    <span>Restore Data (.json)</span>
+                    <input type="file" id="restore-json-input" accept=".json,application/json" class="hidden" onchange="window.handleRestoreFileSelect(event)" />
+                  </label>
                 </div>
               </div>
-              <div>
-                <label class="block font-bold text-slate-700 mb-1">Nama Kepala Madrasah</label>
-                <input type="text" id="cfg-kepsek" ${!canEditConfig ? 'disabled' : ''} value="${appState.config.namaKepsek || ''}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none disabled:bg-slate-50" />
-              </div>
-              <div>
-                <label class="block font-bold text-slate-700 mb-1">NIP Kepala Madrasah</label>
-                <input type="text" id="cfg-nip" ${!canEditConfig ? 'disabled' : ''} value="${appState.config.nipKepsek || ''}" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-emerald-600 outline-none disabled:bg-slate-50" />
-              </div>
-
-              ${canEditConfig ? `
-                <button type="submit" class="w-full py-3 rounded-xl bg-[#059669] hover:bg-[#065F46] text-white font-bold shadow-xs transition cursor-pointer">
-                  Simpan Konfigurasi Madrasah
-                </button>
-              ` : ''}
-            </form>
+            ` : ''}
           </div>
 
           <!-- Riwayat Audit Log -->
-          <div class="lg:col-span-7 bg-white/95 backdrop-blur-xs rounded-2xl p-6 border border-slate-200/70 shadow-xs">
+          <div class="lg:col-span-7 bg-white/95 backdrop-blur-xs rounded-2xl p-6 border border-slate-200/70 shadow-xs h-fit">
             <div class="flex items-center justify-between mb-4">
               <div>
                 <h3 class="text-base font-extrabold text-slate-900">Audit Log Aktivitas Sistem</h3>
@@ -3367,7 +3288,7 @@
 
             <div class="divide-y divide-slate-100 max-h-[460px] overflow-y-auto pr-1">
               ${appState.auditLog.length === 0 ? `
-                <div class="py-10 text-center text-xs text-slate-400 font-semibold">Belum ada aktivitas tercatat.</div>
+                <div class="py-10 text-center text-xs text-slate-400">Belum ada catatan aktivitas sistem.</div>
               ` : appState.auditLog.map(log => `
                 <div class="py-3 flex items-start justify-between gap-3 text-xs">
                   <div class="flex items-start gap-3">
@@ -3388,29 +3309,168 @@
         </div>
       `;
 
-      lucide.createIcons();
+      if (window.lucide) window.lucide.createIcons();
 
       if (canEditConfig) {
         document.getElementById('config-form').addEventListener('submit', async (e) => {
           e.preventDefault();
-          appState.config.namaMadrasah = document.getElementById('cfg-nama').value.trim();
-          appState.config.alamatMadrasah = document.getElementById('cfg-alamat').value.trim();
-          appState.config.tahunPelajaran = document.getElementById('cfg-tp').value.trim();
-          appState.config.semester = document.getElementById('cfg-sem').value;
-          appState.config.namaKepsek = document.getElementById('cfg-kepsek').value.trim();
-          appState.config.nipKepsek = document.getElementById('cfg-nip').value.trim();
-          if (tempUploadedLogoData !== null) {
-            appState.config.logoMadrasah = tempUploadedLogoData;
-            tempUploadedLogoData = null;
+          const newConfig = {
+            namaMadrasah: document.getElementById('cfg-nama').value.trim(),
+            alamatMadrasah: document.getElementById('cfg-alamat').value.trim(),
+            tahunPelajaran: document.getElementById('cfg-tp').value.trim(),
+            semester: document.getElementById('cfg-sem').value,
+            namaKepsek: document.getElementById('cfg-kepsek').value.trim(),
+            nipKepsek: document.getElementById('cfg-nip').value.trim(),
+            logoMadrasah: tempUploadedLogoData !== null ? tempUploadedLogoData : appState.config.logoMadrasah
+          };
+          tempUploadedLogoData = null;
+
+          if (IS_PREVIEW) {
+            Object.assign(appState.config, newConfig);
+            updateSchoolBranding();
+          } else {
+            await saveDocFirestore('config', 'main', newConfig);
           }
 
-          updateSchoolBranding();
-          if (!IS_PREVIEW) {
-            await saveDocFirestore('config', 'main', appState.config);
-          }
-          await addAuditLog('Update Pengaturan', `Memperbarui identitas & logo ${appState.config.namaMadrasah}`);
+          await addAuditLog('Update Pengaturan', `Memperbarui identitas & logo ${newConfig.namaMadrasah}`);
           showToast('Konfigurasi madrasah berhasil disimpan.', 'success');
         });
+      }
+    }
+
+    // =========================================================================
+    // 15. FITUR BACKUP & RESTORE DATABASE (JSON - PREVIEW & FIRESTORE)
+    // =========================================================================
+    window.exportDatabaseBackup = async function () {
+      const backupPayload = {
+        app: 'SuDi Madrasah - Supervisi Digital',
+        version: '1.0-firebase',
+        exportedAt: new Date().toISOString(),
+        exportedBy: currentUser?.nama || 'Superadmin',
+        data: {
+          config: appState.config,
+          users: appState.users,
+          jadwal: appState.jadwal,
+          berkas: appState.berkas,
+          instrumen: appState.instrumen,
+          hasil: appState.hasil
+        }
+      };
+
+      const jsonStr = JSON.stringify(backupPayload, null, 2);
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const dateTag = new Date().toISOString().split('T')[0];
+      const schoolSlug = (appState.config.namaMadrasah || 'Madrasah').replace(/[^a-zA-Z0-9]+/g, '_');
+
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Backup_SuDi_${schoolSlug}_${dateTag}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      await addAuditLog('Backup Database', `Mengunduh arsip cadangan database JSON (${appState.users.length} GTK, ${appState.jadwal.length} jadwal)`);
+      showToast('File backup database (.json) berhasil diunduh.', 'success');
+    };
+
+    window.handleRestoreFileSelect = function (event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const dbData = parsed?.data || parsed;
+
+          if (!dbData || typeof dbData !== 'object' || (!dbData.config && !Array.isArray(dbData.users) && !Array.isArray(dbData.jadwal))) {
+            showToast('Format file JSON tidak dikenali sebagai backup SuDi Madrasah.', 'error');
+            event.target.value = '';
+            return;
+          }
+
+          const counts = {
+            users: Array.isArray(dbData.users) ? dbData.users.length : 0,
+            jadwal: Array.isArray(dbData.jadwal) ? dbData.jadwal.length : 0,
+            berkas: Array.isArray(dbData.berkas) ? dbData.berkas.length : 0,
+            instrumen: Array.isArray(dbData.instrumen) ? dbData.instrumen.length : 0,
+            hasil: Array.isArray(dbData.hasil) ? dbData.hasil.length : 0
+          };
+
+          openModal('Konfirmasi Restore Database', `
+            <div class="space-y-4 text-xs">
+              <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 leading-relaxed">
+                <b>Perhatian:</b> Proses restore akan memperbarui/menimpa data yang memiliki ID sama pada ${IS_PREVIEW ? 'memori aplikasi' : 'database Cloud Firestore'} sesuai isi file cadangan berikut:
+              </div>
+
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <div class="flex justify-between"><span class="text-slate-500">Madrasah:</span><b class="text-slate-900">${dbData.config?.namaMadrasah || '-'}</b></div>
+                <div class="flex justify-between"><span class="text-slate-500">Waktu Backup:</span><b class="text-slate-800">${parsed.exportedAt ? parsed.exportedAt.replace('T', ' ').slice(0, 16) : '-'}</b></div>
+                <div class="pt-2 border-t border-slate-200 grid grid-cols-2 gap-2 text-[11px]">
+                  <div>Data GTK: <b>${counts.users}</b></div>
+                  <div>Agenda Jadwal: <b>${counts.jadwal}</b></div>
+                  <div>Repository Berkas: <b>${counts.berkas}</b></div>
+                  <div>Butir Instrumen: <b>${counts.instrumen}</b></div>
+                  <div>Hasil Supervisi: <b>${counts.hasil}</b></div>
+                </div>
+              </div>
+
+              <div class="flex justify-end gap-2 pt-2">
+                <button type="button" onclick="window.closeModal()" class="px-4 py-2.5 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Batal</button>
+                <button type="button" id="btn-execute-restore" class="px-5 py-2.5 rounded-xl bg-[#059669] hover:bg-[#065F46] text-white font-bold cursor-pointer">Mulai Restore Data</button>
+              </div>
+            </div>
+          `, 'max-w-md');
+
+          document.getElementById('btn-execute-restore').onclick = async () => {
+            window.closeModal();
+            await executeDatabaseRestore(dbData);
+          };
+        } catch (err) {
+          showToast('File JSON rusak atau tidak valid: ' + err.message, 'error');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    async function executeDatabaseRestore(dbData) {
+      setLoader(true, 'Memulihkan data ke sistem...');
+      try {
+        if (IS_PREVIEW) {
+          if (dbData.config) Object.assign(appState.config, dbData.config);
+          if (Array.isArray(dbData.users)) appState.users = dbData.users;
+          if (Array.isArray(dbData.jadwal)) appState.jadwal = dbData.jadwal;
+          if (Array.isArray(dbData.berkas)) appState.berkas = dbData.berkas;
+          if (Array.isArray(dbData.instrumen)) appState.instrumen = dbData.instrumen;
+          if (Array.isArray(dbData.hasil)) appState.hasil = dbData.hasil;
+        } else {
+          if (dbData.config && typeof dbData.config === 'object') {
+            await saveDocFirestore('config', 'main', dbData.config);
+          }
+          const collectionKeys = ['users', 'jadwal', 'berkas', 'instrumen', 'hasil'];
+          for (const colName of collectionKeys) {
+            if (Array.isArray(dbData[colName])) {
+              for (const item of dbData[colName]) {
+                const docId = item.id || `${colName.toUpperCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+                await saveDocFirestore(colName, docId, { id: docId, ...item });
+              }
+            }
+          }
+        }
+
+        updateSchoolBranding();
+        renderNotifications();
+        await addAuditLog('Restore Database', `Memulihkan data dari file backup JSON (${dbData.config?.namaMadrasah || 'Madrasah'})`);
+        setLoader(false);
+        refreshCurrentPage();
+        showToast('Database berhasil dipulihkan!', 'success');
+      } catch (err) {
+        setLoader(false);
+        showToast('Gagal memulihkan database: ' + err.message, 'error');
       }
     }
 
@@ -3420,7 +3480,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       initPWA();
       updateSchoolBranding();
-      lucide.createIcons();
+      if (window.lucide) window.lucide.createIcons();
 
       const loginForm = document.getElementById('login-form');
       if (loginForm) {
