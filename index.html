@@ -2533,10 +2533,11 @@
 
       const updatedAgenda = { ...agenda, status: newStatus };
       const existingHasil = appState.hasil.find(h => h.idAgenda === agenda.id);
-      const now = new Date().toISOString().split('T')[0];
+      const tanggalJadwal = agenda.tanggal || new Date().toISOString().split('T')[0];
 
       const hasilPayload = existingHasil ? {
         ...existingHasil,
+        tanggalPelaksanaan: tanggalJadwal,
         detailSkor,
         nilaiAkhir,
         predikat,
@@ -2546,7 +2547,7 @@
       } : {
         id: 'HSL-' + Date.now(),
         idAgenda: agenda.id,
-        tanggalPelaksanaan: now,
+        tanggalPelaksanaan: tanggalJadwal,
         detailSkor,
         nilaiAkhir,
         predikat,
@@ -2654,22 +2655,22 @@
             <button type="button" onclick="window.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 cursor-pointer">Batal</button>
             <button type="submit" class="px-5 py-2 rounded-xl bg-[#059669] text-white font-bold cursor-pointer">Simpan Refleksi</button>
           </div>
-        </form>
-      `);
-
-      document.getElementById('refleksi-form').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const updatedHasil = {
-          ...hsl,
-          refleksiGuru: document.getElementById('ref-guru').value.trim()
+          idSupervisor: supObj.id,
+          namaSupervisor: supObj.nama
         };
-        let updatedAgenda = agd ? { ...agd } : null;
 
-        if (!isGuru) {
-          updatedHasil.tindakLanjutSupervisor = document.getElementById('ref-sup').value.trim();
-          updatedHasil.statusTL = document.getElementById('ref-status').value;
-          if (updatedAgenda) {
-            updatedAgenda.status = updatedHasil.statusTL === 'Tuntas' ? 'Selesai' : 'Perlu Tindak Lanjut';
+        const relatedHasil = existing ? appState.hasil.find(h => h.idAgenda === existing.id) : null;
+        const updatedRelatedHasil = relatedHasil ? { ...relatedHasil, tanggalPelaksanaan: payload.tanggal } : null;
+
+        if (IS_PREVIEW) {
+          if (existing) Object.assign(existing, payload);
+          else appState.jadwal.push(payload);
+          if (relatedHasil && updatedRelatedHasil) Object.assign(relatedHasil, updatedRelatedHasil);
+          refreshCurrentPage();
+        } else {
+          await saveDocFirestore('jadwal', payload.id, payload);
+          if (updatedRelatedHasil) {
+            await saveDocFirestore('hasil', updatedRelatedHasil.id, updatedRelatedHasil);
           }
         }
 
@@ -3173,7 +3174,7 @@
                   <div class="grid grid-cols-[115px_10px_1fr] items-baseline">
                     <span class="font-medium text-slate-700">Tgl. Supervisi</span>
                     <span>:</span>
-                    <span class="font-bold text-slate-900">${formatTanggalIndo(hsl.tanggalPelaksanaan || agd.tanggal)}</span>
+                    <span class="font-bold text-slate-900">${formatTanggalIndo(agd.tanggal || hsl.tanggalPelaksanaan)}</span>
                   </div>
                 </div>
               </div>
@@ -3244,7 +3245,7 @@
                   <p class="text-[11px] text-slate-500">NIP. ${supObj?.nip || '-'}</p>
                 </div>
                 <div>
-                  <p class="text-slate-600">${extractKabupatenKota(appState.config)}, ${formatTanggalIndo(hsl.tanggalPelaksanaan || agd.tanggal)}</p>
+                  <p class="text-slate-600">${extractKabupatenKota(appState.config)}, ${formatTanggalIndo(agd.tanggal || hsl.tanggalPelaksanaan)}</p>
                   <p class="font-bold">Guru / Tendik Sasaran</p>
                   <div class="h-16"></div>
                   <p class="font-bold underline">${agd.namaGuru}</p>
